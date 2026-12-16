@@ -16,7 +16,9 @@ at the top of `site/build.mjs`.
 The repository is `github.com/marbinner/nn`, and GitHub Pages serves the two
 generated pages from the root of `main`. So the generated pages are committed:
 rebuild before every commit that touches `site/`, and commit `index.html` and
-`examples.html` together with the source change that produced them.
+`examples.html` together with the source change that produced them. Commit
+and push every change to `main` as soon as it is ready: the build passes and
+the change has been checked. Do not leave finished work unpushed.
 
 Keep a concise “Framework at a glance” as the first section of the framework
 page, directly below the title. Whenever the formalization changes, update the
