@@ -21,7 +21,7 @@
 <section id="overview" data-nonum>
 <h2>The examples at a glance</h2>
 
-<p>The first three examples write standard models as experiments (<a data-ref="index#def-experiment"></a>). Each one is a model with a loss and parameter roots (<a data-ref="index#def-loss"></a>), an initial state, and a rule that draws a batch and takes a step. No node is the output of a model, and the data need not come with labels. Each loss names what it reads: values of the graph, and parts of the training example. All of them use a [[perexample|per-example loss]] (<a data-ref="index#def-perexample"></a>). So each model is given for one training example \(\exm\), and its loss has the value \(\loss(\param;\exm)\). The model of a batch consists of \(\bsize\) copies that share the parameters, and its loss is the mean of theirs. The <a href="#reduction">fourth</a> section works through a reduced state.</p>
+<p>The first three examples write standard models as experiments (<a data-ref="index#def-experiment"></a>). Each one is a model with a loss and parameter roots, an initial state, and a rule that draws a batch and takes a step. No node is the output of a model, and the data need not come with labels. Each loss names what it reads: values of the graph, and parts of the training example. All of them use a [[perexample|per-example loss]] (<a data-ref="index#def-perexample"></a>). So each model is given for one training example \(\exm\), and its loss has the value \(\loss(\param;\exm)\). The model of a batch consists of \(\bsize\) copies that share the parameters, and its loss is the mean of theirs. The <a href="#reduction">fourth</a> section works through a reduced state.</p>
 
 <div class="scroll">
 <table class="compare">
@@ -176,7 +176,7 @@ y -> loss
 
 <h3>Signals</h3>
 <p>Take one example, with its loss as the objective, and write \(\sig{\layer}\) for the signal at layer \(\layer\). At the last layer it is the gradient of the loss with respect to \(\val{\Nlayer}\), the probabilities minus the label: \(\sig{\Nlayer}=\softmax(\val{\Nlayer})-\lab\).</p>
-<p>Let \(\keep{\layer}\) be the derivative of the rectifier in layer \(\layer\): the diagonal matrix with a one for each coordinate that is kept and a zero for the others. The last layer has no rectifier, so \(\keep{\Nlayer}\) is the identity. The backward rule <a data-ref="index#eq-back"></a> then gives, layer by layer,</p>
+<p>Let \(\keep{\layer}\) be the derivative of the rectifier in layer \(\layer\): the diagonal matrix with a one for each coordinate that is kept and a zero for the others. The last layer has no rectifier, so \(\keep{\Nlayer}\) is the identity. The backward rule of <a data-ref="index#def-signals"></a> then gives, layer by layer,</p>
 <div class="eq key" id="eq-mlp-back">\[
   \sig{\layer-1}=\WlT{\layer}\,\keep{\layer}\,\sig{\layer},
   \qquad

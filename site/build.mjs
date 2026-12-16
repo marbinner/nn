@@ -248,9 +248,12 @@ function dagFigure(spec, page) {
 
 // --- pass 1: structure and numbering of every page ------------------------------
 
+// A definition is one item of a list: <div class="def" id="..." data-title="...">.
+// Definitions and statements are numbered together within their section.
 const structure = new RegExp([
   '<section id="([^"]+)"( data-nonum)?>\\s*<h2>([\\s\\S]*?)</h2>',
   '<div class="stmt" data-kind="(\\w+)" id="([^"]+)" data-title="([^"]*)">',
+  '<div class="def" id="([^"]+)" data-title="([^"]*)">',
   '<div class="eq( key)?" id="([^"]+)">',
 ].join('|'), 'g');
 
@@ -259,7 +262,7 @@ for (const page of pages) {
   page.sections = [];  // {id, num, title}
   let secNum = 0, stmtNum = 0, eqNum = 0;
   const source = read(page.src).replace(/<!--(?!NOTATION)[\s\S]*?-->/g, '');
-  page.body = source.replace(structure, (all, secId, nonum, secTitle, kind, stmtId, stmtTitle, key, eqId) => {
+  page.body = source.replace(structure, (all, secId, nonum, secTitle, kind, stmtId, stmtTitle, defId, defTitle, key, eqId) => {
     if (secId) {
       stmtNum = 0;
       const num = nonum ? '' : String(++secNum);
@@ -273,6 +276,12 @@ for (const page of pages) {
       page.labels[stmtId] = label;
       return `<div class="stmt" id="${stmtId}"><p class="stmt-head">` +
         `<span class="stmt-label">${label}</span> <span class="stmt-title">${stmtTitle}</span></p>`;
+    }
+    if (defId) {
+      const num = `${page.eqPrefix}${secNum}.${++stmtNum}`;
+      page.labels[defId] = `Definition ${num}`;
+      return `<div class="def" id="${defId}"><p class="def-head">` +
+        `<span class="def-num">${num}</span> <span class="def-title">${defTitle}</span></p>`;
     }
     const num = `${page.eqPrefix}${++eqNum}`;
     page.labels[eqId] = `(${num})`;
