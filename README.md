@@ -4,11 +4,9 @@ A formal framework for proving and analysing things about neural networks and
 their training. It is a website with two pages:
 
 - [The framework](https://marbinner.github.io/nn/): the model as a graph,
-  training as a random dynamical system, and analysis through summaries of the
-  state.
+  and training as a random dynamical system.
 - [The examples](https://marbinner.github.io/nn/examples.html): linear
-  regression, a feed-forward network, a decoder-only transformer, and a worked
-  reduction.
+  regression, a feed-forward network and a decoder-only transformer.
 
 ## Building
 

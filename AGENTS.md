@@ -4,8 +4,7 @@ The framework is a website with two pages. Its single source is three files:
 
 - `site/content.html`: the framework itself. It becomes `index.html`.
 - `site/examples.html`: the examples (linear regression, a feed-forward
-  network, a decoder-only transformer, and a worked reduction). It becomes
-  `examples.html`.
+  network and a decoder-only transformer). It becomes `examples.html`.
 - `site/notation.mjs`: the notation shared by both pages. One entry per symbol,
   with its macros and its exact meaning.
 
@@ -57,18 +56,22 @@ notation. Say "a finite directed acyclic graph", "in topological order",
   with its type, in the item itself. Do not define an object by referring to
   the items that follow it.
 
-All three sections are in this form.
+Both sections are in this form.
 
 # Design
 
-Keep the framework super clean. It has three parts and nothing else:
+Keep the framework super clean. It has two parts and nothing else:
 
 1. The model is a graph: values flow forwards through the nodes, signals flow
    backwards through the transposed derivatives.
 2. Training is a random dynamical system: each step maps the state and a fresh
    draw to the next state.
-3. Analysis works with summaries of the state: closed ones, and ones compared
-   with a reference.
+
+A third part, the analysis of training through summaries of the state (closed
+summaries, the comparison with a reference, and a worked reduction on the
+examples page), has been taken out and is to be designed anew. Its last
+version is in the git history, at commit `c8c6a00`. Do not add it back, or
+anything that prepares for it, unless asked.
 
 The loss is part of the model. The graph has exactly one sink, the loss `o`,
 and it holds a number. So a model is one real-valued function of the values
@@ -147,13 +150,11 @@ both pages.
   product space `ℝ^{n_U}`. The sources are `I` and the parameter sources
   `P ⊆ I`, so `θ = h_P` and `b = h_{I∖P}`. The loss is the node `o`.
 - A calligraphic letter is the space of the values of the quantity written
-  with the same letter: `b ∈ ℬ`, `z ∈ 𝒵`, `S_t ∈ 𝒮`, `ε_t ∈ ℰ`, and the
-  summary `C` takes its values `Z_t` in `𝒞`. The parameters live in `Θ`.
+  with the same letter: `b ∈ ℬ`, `z ∈ 𝒵`, `S_t ∈ 𝒮`, `ε_t ∈ ℰ`. The parameters
+  live in `Θ`.
 - An "objective" is a function of the parameters: the batch objective `F_b`,
   the expected batch objective `H_t` and the training objective `F_Q`. A
   "loss" is the node `o`, or the per-example loss `ℓ`.
-- The values of a summary `C` are "summary values" `Z_t` in the "summary
-  space" `𝒞`. Do not call them reduced states.
 - An experiment has a "step map" for every step, a "parameter map" and a
   "batch map". The last two have names and no symbols: `θ_t` and `b_t` are
   their values.

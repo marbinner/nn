@@ -62,16 +62,9 @@
 \]</div>
 <p><strong>Default.</strong> Stochastic gradient descent (<a data-ref="def-default"></a>): the batch consists of \(\bsize\) independent examples of law \(\trainlaw\), the batch objective is the mean of a per-example loss, and \(\paramt{\step+1}=\paramt{\step}-\lr\,\boutt{\step}\). Then \(\Ht{\step}\) is the training objective \(\FQ\).</p>
 </li>
-<li>
-<h3><a href="#reduction">Analysis works with summaries</a></h3>
-<p>A summary \(\summ\) is a map on the states, with the values \(\sumval{\step}=\summ(\state{\step})\) (<a data-ref="def-summary"></a>). It is [[closed]] if \(\sumval{\step}\) determines the law of \(\sumval{\step+1}\) given \(\state{\step}\). Its values then form a Markov chain (<a data-ref="prop-reduced"></a>). It is [[sufficient]] for a target if it is closed and determines the target, and [[minimal]] if every sufficient summary determines it. Any summary can be compared with a reference \(\refval{\step}\) that runs on the same draws. If the rules of the reference are \(\lip\)-Lipschitz, a step multiplies their distance by at most \(\lip\) and adds at most the defect \(\defect{\step}\) (<a data-ref="prop-comparison"></a>).</p>
-<div class="eq key">\[
-  \dist(\sumval{\step+1},\refval{\step+1})\le\lip\,\dist(\sumval{\step},\refval{\step})+\defect{\step}.
-\]</div>
-</li>
 </ol>
 
-<p>The <a href="examples.html">examples page</a> writes linear regression, a feed-forward network and a decoder-only transformer as experiments, and finds a minimal summary of a small network.</p>
+<p>The <a href="examples.html">examples page</a> writes linear regression, a feed-forward network and a decoder-only transformer as experiments.</p>
 </section>
 
 
@@ -431,126 +424,6 @@ with the supremum over the \(\param\ne\paramt{\step}\) of the neighbourhood. The
 </details>
 <p class="remark">The first hypothesis of (i) asks for differentiability only at \(\paramt{\step}\) and only for almost every batch. For a network with rectifiers it holds where almost no batch puts a zero into a rectifier. The bound is a separate condition.</p>
 <p class="remark">Where the law of the examples of \(\batcht{\step}\) depends on the state, as in passes over a reshuffled training set, \(\Ht{\step}\) and \(\FQ\) differ in general.</p>
-</section>
-
-
-<section id="reduction">
-<h2>Summaries</h2>
-
-<p>Throughout this section an experiment is fixed.</p>
-
-<h3>Closed summaries</h3>
-
-<div class="def" id="def-summary" data-title="Summary">
-<p>A map to a standard Borel space \(\Cspace\), the <dfn>summary space</dfn>, whose elements are the <dfn>summary values</dfn>:</p>
-<div class="eq">\[
-  \summ\colon\Sspace\maps\Cspace,
-  \qquad
-  \sumval{\step}=\summ(\state{\step})\in\Cspace.
-\]</div>
-</div>
-
-<div class="def" id="def-determines" data-title="Determines">
-<p>A random element <dfn>determines</dfn> another if the second is almost surely a function of the first.</p>
-</div>
-
-<div class="def" id="def-law" data-title="Conditional law">
-<p>\(\Law(\,\cdot\given\cdot\,)\): the conditional law of the random element before the bar given the random elements after it. It is a random probability law, and the elements after the bar determine it.</p>
-</div>
-
-<div class="def" id="def-closed" data-title="Closed">
-<p>A summary is <dfn>closed</dfn> if, for every \(\step\),</p>
-<div class="eq">\[
-  \sumval{\step}\ \text{ determines }\ \Law(\sumval{\step+1}\given\state{\step}).
-\]</div>
-</div>
-<p class="remark">The identity map of \(\Sspace\) and every constant map are closed summaries. The function by which \(\sumval{\step}\) determines the law may depend on \(\step\).</p>
-
-<div class="stmt" data-kind="Proposition" id="prop-reduced" data-title="Chain of a closed summary">
-<p>If the summary is closed, then for every \(\step\),</p>
-<div class="eq">\[
-  \Law\bigl(\sumval{\step+1}\given\state{0},\ldots,\state{\step}\bigr)=\Law\bigl(\sumval{\step+1}\given\sumval{\step}\bigr).
-\]</div>
-<p>In particular, \(\sumval{0},\sumval{1},\ldots\) is a Markov chain.</p>
-</div>
-<details class="proof"><summary>Proof</summary>
-<p>The states form a Markov chain, so the law of \(\sumval{\step+1}=\summ(\state{\step+1})\) given \(\state{0},\ldots,\state{\step}\) is its law given \(\state{\step}\). By closure, that law is a function of \(\sumval{\step}\), and \(\sumval{\step}\) is a function of \(\state{0},\ldots,\state{\step}\). So it is the law given \(\sumval{\step}\), and also the law given \(\sumval{0},\ldots,\sumval{\step}\).</p>
-</details>
-<p class="remark">Closure is a form of lumpability: it is Dynkin's criterion for a function of a Markov chain to be a Markov chain, asked only along the states that the experiment reaches.</p>
-
-<h3>Targets</h3>
-
-<div class="def" id="def-target" data-title="Target">
-<p>A map \(\target\) from \(\Sspace\) to a standard Borel space.</p>
-</div>
-
-<div class="def" id="def-sufficient" data-title="Sufficient">
-<p>A summary is <dfn>sufficient</dfn> for \(\target\) if it is closed and, for every \(\step\),</p>
-<div class="eq">\[
-  \sumval{\step}\ \text{ determines }\ \target(\state{\step}).
-\]</div>
-</div>
-
-<div class="def" id="def-minimal" data-title="Minimal">
-<p>A summary is <dfn>minimal</dfn> for \(\target\) if it is sufficient and, for every sufficient summary \(\summp\) and every \(\step\),</p>
-<div class="eq">\[
-  \summp(\state{\step})\ \text{ determines }\ \sumval{\step}.
-\]</div>
-</div>
-<p class="remark">A target is the quantity that a summary is meant to describe, such as \(\FQ(\paramt{\step})\). The identity map of \(\Sspace\) is sufficient for every target.</p>
-<p class="remark">Two minimal summaries determine each other at every step. That a minimal summary exists is not asserted in general. One is found in <a data-ref="examples#prop-sgd"></a>.</p>
-
-<h3>Comparison with a reference</h3>
-
-<div class="def" id="def-reference" data-title="Reference">
-<p>A metric \(\dist\) on \(\Cspace\), a random element \(\refval{0}\) of \(\Cspace\), and for every \(\step\) a <dfn>reference rule</dfn></p>
-<div class="eq">\[
-  \refstep{\step}\colon\Cspace\times\Espace\maps\Cspace.
-\]</div>
-<p>The reference runs on the draws of the experiment:</p>
-<div class="eq">\[
-  \refval{\step+1}=\refstep{\step}(\refval{\step},\drawt{\step}).
-\]</div>
-</div>
-
-<div class="def" id="def-defect" data-title="Defect">
-<p>The distance by which step \(\step\) of the summary misses the reference rule:</p>
-<div class="eq">\[
-  \defect{\step}=\dist\bigl(\sumval{\step+1},\ \refstep{\step}(\sumval{\step},\drawt{\step})\bigr).
-\]</div>
-</div>
-
-<div class="stmt" data-kind="Proposition" id="prop-comparison" data-title="Comparison">
-<p>Let every \(\refstep{\step}\) be \(\lip\)-Lipschitz in the summary value: for all \(\sumvalg,\sumvalgp\in\Cspace\) and \(\drawg\in\Espace\),</p>
-<div class="eq">\[
-  \dist\bigl(\refstep{\step}(\sumvalg,\drawg),\refstep{\step}(\sumvalgp,\drawg)\bigr)\le\lip\,\dist(\sumvalg,\sumvalgp).
-\]</div>
-<p>Then, for every \(\step\) and every \(\horizon\),</p>
-<div class="eq key" id="eq-comparison">\[
-  \dist(\sumval{\step+1},\refval{\step+1})\le\lip\,\dist(\sumval{\step},\refval{\step})+\defect{\step},
-\]</div>
-<div class="eq" id="eq-unrolled">\[
-  \dist(\sumval{\horizon},\refval{\horizon})\le\lip^{\horizon}\,\dist(\sumval{0},\refval{0})+\sum_{\step&lt;\horizon}\lip^{\horizon-1-\step}\,\defect{\step}.
-\]</div>
-</div>
-<details class="proof"><summary>Proof</summary>
-<p>By the triangle inequality and the Lipschitz property,</p>
-<div class="eq">\[
-  \dist(\sumval{\step+1},\refval{\step+1})
-  \le\defect{\step}+\dist\bigl(\refstep{\step}(\sumval{\step},\drawt{\step}),\refstep{\step}(\refval{\step},\drawt{\step})\bigr)
-  \le\defect{\step}+\lip\,\dist(\sumval{\step},\refval{\step}).
-\]</div>
-<p>Iterating gives the second bound.</p>
-</details>
-<p class="remark">In the default experiment, let \(\FQ\) be differentiable on \(\Pspace\). Take the identity map as the summary, the norm as the metric, \(\refval{0}=\paramt{0}\), and as the reference rule the gradient step on \(\FQ\), which sends \(\param\) and any draw to \(\param-\lr\,\grad\FQ(\param)\). The reference is then gradient descent on \(\FQ\), and \(\defect{\step}=\lr\,\norm{\boutt{\step}-\grad\FQ(\paramt{\step})}\).</p>
-
-<div class="stmt" data-kind="Proposition" id="prop-zero" data-title="Zero-defect test">
-<p>If there is a reference with \(\defect{\step}=0\) almost surely for every \(\step\), then the summary is closed.</p>
-</div>
-<details class="proof"><summary>Proof</summary>
-<p>Then \(\sumval{\step+1}=\refstep{\step}(\sumval{\step},\drawt{\step})\) almost surely, and \(\drawt{\step}\) is independent of \(\state{\step}\). So the law of \(\sumval{\step+1}\) given \(\state{\step}\) is the law of \(\refstep{\step}\) at the known value \(\sumval{\step}\) and the draw \(\drawt{\step}\), a function of \(\sumval{\step}\).</p>
-</details>
-<p class="remark">The converse fails: for a closed summary, \((\sumval{\step},\drawt{\step})\) need not determine \(\sumval{\step+1}\).</p>
 </section>
 
 <!--NOTATION-->

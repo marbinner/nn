@@ -21,7 +21,7 @@
 <section id="overview" data-nonum>
 <h2>The examples at a glance</h2>
 
-<p>The first three examples write standard models as experiments (<a data-ref="index#def-experiment"></a>). Each one is a model with parameter sources, an initial state, and a rule that draws a batch and takes a step. The loss is part of the model: it is its only [[sink]], the node that no other node reads. No node is the output of a model, and the data need not come with labels. Each loss names what it reads: values of the graph, and parts of the training example. All of them use a [[perexample|per-example loss]] (<a data-ref="index#def-perexample"></a>). So each model is given for one training example \(\exm\), and its loss has the value \(\loss(\param;\exm)\). The model of a batch consists of \(\bsize\) copies that share the parameters, and its loss is the mean of theirs. The <a href="#reduction">fourth</a> section finds a minimal summary of a small network.</p>
+<p>The examples write standard models as experiments (<a data-ref="index#def-experiment"></a>). Each one is a model with parameter sources, an initial state, and a rule that draws a batch and takes a step. The loss is part of the model: it is its only [[sink]], the node that no other node reads. No node is the output of a model, and the data need not come with labels. Each loss names what it reads: values of the graph, and parts of the training example. All of them use a [[perexample|per-example loss]] (<a data-ref="index#def-perexample"></a>). So each model is given for one training example \(\exm\), and its loss has the value \(\loss(\param;\exm)\). The model of a batch consists of \(\bsize\) copies that share the parameters, and its loss is the mean of theirs.</p>
 
 <div class="scroll">
 <table class="compare">
@@ -327,104 +327,6 @@ z -> loss
 <li>The state is the parameters \(\paramt{\step}\) together with the two running averages.</li>
 <li>The batches are independent draws from \(\trainlaw\), so the expected batch objective is the training objective, \(\Ht{\step}=\FQ\).</li>
 </ul>
-</section>
-
-
-<section id="reduction">
-<h2>A worked reduction: the two-layer linear network</h2>
-
-<p>This example uses the third part of the framework. It finds the minimal summary that describes how a small network evolves, and shows that the answer depends on the sampling.</p>
-
-<h3>Graph</h3>
-<figure class="dag">
-x      data   mid   0   input          \inp
-u      param  left  1   weights        \fu
-h1     op     mid   1   first layer    \fu\,\inp
-a      param  left  2   weights        \fa
-h2     op     mid   2   second layer   \fa^{\transp}(\fu\,\inp)
-loss   loss   mid   3   loss           \loss
-y      data   right 3   label          \lab
-x -> h1
-u -> h1
-h1 -> h2
-a -> h2
-h2 -> loss
-y -> loss
-</figure>
-<dl class="spec">
-<dt>Data sources</dt>
-<dd>The training example \(\exm=(\inp,\lab)\): an input \(\inp\) and a label \(\lab\), two numbers.</dd>
-<dt>Parameter sources</dt>
-<dd>The parameters \(\param=(\fu,\fa)\): the first-layer weights \(\fu\) and the output weights \(\fa\), two vectors of the same dimension.</dd>
-<dt>Operations</dt>
-<dd>Two layers. The first has the value \(\fu\,\inp\), and the second the value \(\fa^{\transp}(\fu\,\inp)\).</dd>
-<dt>Loss</dt>
-<dd>It reads the second layer and the label.</dd>
-</dl>
-<p>Two numbers summarize the parameters, the <dfn>product weight</dfn> and the <dfn>squared norm</dfn>:</p>
-<div class="eq" id="eq-wr">\[
-  \pw=\fa^{\transp}\fu,
-  \qquad
-  \sqn=\norm{\fu}^2+\norm{\fa}^2.
-\]</div>
-<p>The second layer has the value \(\pw\,\inp\). So the loss depends on the parameters only through \(\pw\), and \(\pw\) is the target.</p>
-
-<h3>One step</h3>
-<p>Let \(\slope\) be the <dfn>slope</dfn> of the batch objective: its derivative with respect to \(\pw\) at the current value. Its gradient with respect to \((\fu,\fa)\) is then \((\slope\fa,\slope\fu)\), so a gradient step with step size \(\lr\) gives</p>
-<div class="eq" id="eq-pm">\[
-  \fuplus=\fu-\lr\slope\fa,
-  \qquad
-  \faplus=\fa-\lr\slope\fu,
-  \qquad\text{hence}\qquad
-  \fuplus\pm\faplus=(1\mp\lr\slope)(\fu\pm\fa).
-\]</div>
-<p>A superscript \(+\) marks a value after the step. Since \(\norm{\fu\pm\fa}^2=\sqn\pm2\pw\), taking squared norms gives \(\sqnplus\pm2\pwplus=(1\mp\lr\slope)^2(\sqn\pm2\pw)\). Adding and subtracting the two versions,</p>
-<div class="eq key" id="eq-factors">\[
-  \pwplus=\pw-\lr\sqn\slope+\lr^2\pw\slope^2,
-  \qquad
-  \sqnplus=(1+\lr^2\slope^2)\,\sqn-4\lr\pw\slope.
-\]</div>
-<p>The next pair \((\pwplus,\sqnplus)\) is a function of the current pair and the slope.</p>
-
-<h3>Training</h3>
-<p>Run the [[default|default experiment]] with the input fixed at \(\inp=1\) and labels \(\lab\) that are \(0\) or \(1\) with probability \(\tfrac12\) each. The second layer then has the value \(\pw\), and the loss is the logistic loss</p>
-<div class="eq" id="eq-logistic">\[
-  \loss(\param;\exm)=\nlog\bigl(1+\nexp(\pw)\bigr)-\lab\,\pw.
-\]</div>
-<p>Each step draws a batch of \(\bsize\) fresh labels. With the logistic function \(\sigm(\pw)=1/(1+\nexp(-\pw))\), the slope of the batch objective is the error averaged over the batch:</p>
-<div class="eq" id="eq-slope">\[
-  \slope=\sigm(\pw)-\frac{1}{\bsize}\sum_{(\inp,\lab)\in\batcht{\step}}\lab,
-  \qquad
-  \Et\,\slope=\sigm(\pw)-\tfrac12,
-  \qquad
-  \Et\,\slope^2=\bigl(\sigm(\pw)-\tfrac12\bigr)^2+\frac{1}{4\bsize}.
-\]</div>
-<p>The second moment uses that the mean of \(\bsize\) fair labels has variance \(1/(4\bsize)\).</p>
-
-<h3>The summary</h3>
-<p>The slope is a function of \(\pw\) and the draw. So <a data-ref="eq-factors"></a> is a rule that sends the pair \((\pw,\sqn)\) and the draw to the next pair, and the pair follows it with defect zero. By the [[zerodefect|zero-defect test]] the pair is a [[closed]] summary. It contains the target, so it is [[sufficient]].</p>
-
-<div class="stmt" data-kind="Proposition" id="prop-sgd" data-title="Minimal summary under sampling">
-<p>In this experiment the pair \((\pw,\sqn)\) is a [[minimal]] sufficient summary.</p>
-</div>
-<details class="proof" open><summary>Proof</summary>
-<p>Let \(\summp\) be any sufficient summary. We show that it [[determines]] \((\pw,\sqn)\). It determines the target \(\pw\). Because it is closed, its current value determines the law of its next value, and its next value determines \(\pwplus\). So \(\summp\) determines the law of \(\pwplus\) given the state. From that law we recover \(\sqn\).</p>
-<ul>
-<li>If \(\pw\ne0\), then \(\sigm(\pw)\ne\tfrac12\), and the mean
-<div class="eq">\[
-  \Et\,\pwplus=\pw-\lr\sqn\bigl(\sigm(\pw)-\tfrac12\bigr)+\lr^2\pw\,\Et\,\slope^2
-\]</div>
-can be solved for \(\sqn\).</li>
-<li>If \(\pw=0\), the mean is zero whatever \(\sqn\) is. But then \(\pwplus=-\lr\sqn\slope\), so
-<div class="eq key" id="eq-variance">\[
-  \Et\bigl[(\pwplus)^2\bigr]=\frac{\lr^2\sqn^2}{4\bsize},
-\]</div>
-and since \(\sqn\ge0\) the second moment gives \(\sqn\).</li>
-</ul>
-</details>
-
-<h3>What the example shows</h3>
-<p>Sampling is what makes \(\sqn\) necessary at \(\pw=0\). There the expected slope vanishes. Descent on \(\FQ\) without sampling leaves every such state where it is, so a summary of it need not tell these states apart. With sampled batches the same states move by random amounts whose spread is proportional to \(\sqn\), and a sufficient summary has to keep \(\sqn\). The minimal summary depends on the whole experiment, not on the graph alone.</p>
 </section>
 
 <!--NOTATION-->

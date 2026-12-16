@@ -366,7 +366,7 @@ table { border-collapse: collapse; width: 100%; }
   .spec dd { padding: .1rem .7rem .5rem; border-top: 0; }
 }
 
-/* the three parts of the framework, on the overview */
+/* the parts of the framework, on the overview */
 .core { list-style: none; counter-reset: core; margin: 1.2rem 0 1.4rem; padding: 0; }
 .core > li {
   counter-increment: core;
