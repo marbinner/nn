@@ -71,7 +71,7 @@
 
 <p><strong>Conventions.</strong> Every value is a [[tensor]]. Vectors are columns, and a class or a token is a [[onehot|one-hot vector]]. A size is written with the letter N and a label, as in \(\Nin\). A weight matrix is written with the letter W. Bias terms are omitted throughout: a bias is recovered by appending a coordinate that is always \(1\) to the input of a layer.</p>
 
-<p><strong>Diagrams.</strong> Every example draws its graph in the same way, for one training example. Values flow downwards. A rounded node is a root: data on the right and at the top, parameters on the left. A box is an operation, and the box with the heavy border is the loss. An arrow is an edge \(\vertex\edge\vertexp\) of the graph: it runs from a parent to a child, that is, from a value to a node that reads it. Signals travel back along the same arrows. A dashed frame stands for a chain of copies, one for each value of the index. The first copy reads what enters the frame, each later copy reads the one before it, and what leaves the frame comes from the last.</p>
+<p><strong>Diagrams.</strong> Every example draws its graph in the same way, for one training example. Values flow downwards. A rounded node is a [[root]]: data on the right and at the top, parameters on the left. A box is an operation, and the box with the heavy border is the loss. An arrow is an edge \(\vertex\edge\vertexp\) of the graph: it runs from a parent to a child, that is, from a value to a node that reads it. Signals travel back along the same arrows. A dashed frame stands for a chain of copies, one for each value of the index. The first copy reads what enters the frame, each later copy reads the one before it, and what leaves the frame comes from the last.</p>
 </section>
 
 
@@ -400,7 +400,7 @@ y -> loss
 <p>In this experiment the pair \((\pw,\sqn)\) is a [[minimal]] sufficient summary.</p>
 </div>
 <details class="proof" open><summary>Proof</summary>
-<p>Let \(\summp\) be any sufficient summary. We show that it determines \((\pw,\sqn)\). It determines the target \(\pw\). Because it is closed, its current value determines the law of its next value, and its next value determines \(\pwplus\). So \(\summp\) determines the law of \(\pwplus\) given the state. From that law we recover \(\sqn\).</p>
+<p>Let \(\summp\) be any sufficient summary. We show that it [[determines]] \((\pw,\sqn)\). It determines the target \(\pw\). Because it is closed, its current value determines the law of its next value, and its next value determines \(\pwplus\). So \(\summp\) determines the law of \(\pwplus\) given the state. From that law we recover \(\sqn\).</p>
 <ul>
 <li>If \(\pw\ne0\), then \(\sigm(\pw)\ne\tfrac12\), and the mean
 <div class="eq">\[

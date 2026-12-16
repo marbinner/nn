@@ -5,7 +5,7 @@
 // Each page becomes one self-contained file in the project root: math is
 // typeset here with KaTeX, and the stylesheet, fonts, glossary and script are
 // inlined. The build fails if a formula uses a symbol that has no entry in
-// notation.mjs, or if an entry is never used.
+// notation.mjs, or if a symbol or a term declared there is never used.
 
 import fs from 'node:fs';
 import path from 'node:path';
@@ -53,6 +53,7 @@ for (const group of groups) {
 // --- math --------------------------------------------------------------------
 
 const usedAnywhere = new Set();
+const termsUsed = new Set();
 let used = new Set();   // symbols used in the text of the page being built
 const problems = [];
 
@@ -254,7 +255,7 @@ const structure = new RegExp([
 ].join('|'), 'g');
 
 for (const page of pages) {
-  page.labels = {};    // id -> {long, short}
+  page.labels = {};    // id -> how a reference to it reads
   page.sections = [];  // {id, num, title}
   let secNum = 0, stmtNum = 0, eqNum = 0;
   const source = read(page.src).replace(/<!--(?!NOTATION)[\s\S]*?-->/g, '');
@@ -263,22 +264,22 @@ for (const page of pages) {
       stmtNum = 0;
       const num = nonum ? '' : String(++secNum);
       page.sections.push({ id: secId, num, title: secTitle });
-      page.labels[secId] = { long: num ? `Section ${num}` : secTitle, short: num || secTitle };
+      page.labels[secId] = num ? `Section ${num}` : secTitle;
       const head = num ? `<span class="secnum">${num}</span>` : '';
       return `<section id="${secId}"><h2>${head}${secTitle}</h2>`;
     }
     if (stmtId) {
       const label = `${kind} ${page.eqPrefix}${secNum}.${++stmtNum}`;
-      page.labels[stmtId] = { long: label, short: label };
+      page.labels[stmtId] = label;
       return `<div class="stmt" id="${stmtId}"><p class="stmt-head">` +
         `<span class="stmt-label">${label}</span> <span class="stmt-title">${stmtTitle}</span></p>`;
     }
     const num = `${page.eqPrefix}${++eqNum}`;
-    page.labels[eqId] = { long: `(${num})`, short: `(${num})` };
+    page.labels[eqId] = `(${num})`;
     return `<div class="eq${key ?? ''}" id="${eqId}" data-num="${num}">`;
   });
   page.sections.push({ id: 'notation', num: '', title: 'Notation' });
-  page.labels.notation = { long: 'Notation', short: 'Notation' };
+  page.labels.notation = 'Notation';
   page.equations = eqNum;
 }
 
@@ -308,16 +309,17 @@ for (const page of pages) {
   used = new Set();
   let content = page.body;
 
-  content = content.replace(/<a data-ref="([^"]+)"( data-short)?><\/a>/g, (_, ref, short) => {
+  content = content.replace(/<a data-ref="([^"]+)"><\/a>/g, (_, ref) => {
     const [key, id] = ref.includes('#') ? ref.split('#') : [page.key, ref];
     const target = pageOf(key);
     const label = target.labels[id] ?? fail(`${page.src}: reference to unknown id "${ref}"`);
-    const text = short ? label.short : label.long + (target === page ? '' : ` ${target.cite}`);
+    const text = label + (target === page ? '' : ` ${target.cite}`);
     return `<a class="ref" href="${target === page ? '' : target.out}#${id}">${text}</a>`;
   });
 
   content = content.replace(/\[\[([a-z]+)(?:\|([^\]]+))?\]\]/g, (_, key, shown) => {
     if (!terms[key]) fail(`${page.src}: unknown term "[[${key}]]"`);
+    termsUsed.add(key);
     return `<span class="term" data-term="${key}">${shown ?? key}</span>`;
   });
 
@@ -339,7 +341,7 @@ for (const page of pages) {
     table += `<h3>${group.title}</h3>\n<table class="notation"><tbody>\n`;
     for (const item of items) {
       const link = secLink(item.sec, page);
-      table += `<tr><td class="n-sym">${tex(item.show, false, false)}</td>` +
+      table += `<tr><td>${tex(item.show, false, false)}</td>` +
         `<td><strong>${item.name}.</strong> ${renderMath(item.text, false)}</td>` +
         `<td class="n-sec"><a href="${link.href}">${link.short}</a></td></tr>\n`;
     }
@@ -387,7 +389,7 @@ for (const page of pages) {
 ${pageNav}
 </ol>
 <p class="toc-title">On this page</p>
-<ol class="sections">
+<ol>
 ${toc}
 </ol>
 </nav>
@@ -413,6 +415,9 @@ ${content}
 
 for (const id of Object.keys(symbols)) {
   if (!usedAnywhere.has(id)) problems.push(`symbol "${id}" is declared in notation.mjs but never used in the text`);
+}
+for (const key of Object.keys(terms)) {
+  if (!termsUsed.has(key)) problems.push(`term "${key}" is declared in notation.mjs but never used in the text`);
 }
 if (problems.length) fail('\n  ' + [...new Set(problems)].join('\n  '));
 

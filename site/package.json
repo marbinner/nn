@@ -2,7 +2,7 @@
   "name": "dlframework-site",
   "private": true,
   "type": "module",
-  "description": "Builds index.html from content.html and notation.mjs",
+  "description": "Builds index.html and examples.html from the sources in this folder",
   "dependencies": {
     "katex": "^0.19.1"
   }

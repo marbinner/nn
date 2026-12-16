@@ -11,9 +11,7 @@ The framework is a website with two pages. Its single source is three files:
 
 Math is written in LaTeX between `\( \)` and `\[ \]`. `index.html` and
 `examples.html` are generated; do not edit them by hand. The pages are declared
-at the top of `site/build.mjs`. The files in `archive/` are historical
-snapshots, including the earlier LaTeX versions. They are kept locally and are
-not part of the repository.
+at the top of `site/build.mjs`.
 
 The repository is `github.com/marbinner/nn`, and GitHub Pages serves the two
 generated pages from the root of `main`. So the generated pages are committed:
@@ -74,8 +72,9 @@ map is differentiable there and no node states a replacement, so a network
 with rectifiers is exact away from its kinks. A per-example loss is given by
 the model of one example: the model of a batch is `m` copies that share the
 parameter roots, with the mean of their losses as its loss. The examples draw
-the model of one example. Proofs are folded with `<details class="proof">`. Before adding a
-concept, a symbol or a section, check that a result on the page needs it.
+the model of one example. Proofs are folded with `<details class="proof">`.
+Before adding a concept, a symbol or a section, check that a result on the
+page needs it.
 
 # Notation
 
@@ -91,8 +90,9 @@ both pages.
   `v′` reads the value of `v`. "Parent" and "child" are words defined from it,
   not symbols, and `h_{→v}` is the list of values that arrive at `v`. The
   arrows of the diagrams are these edges.
-- The build fails if a formula contains a symbol without an entry, or if an entry
-  is never used. Fix the cause; do not bypass the check.
+- The build fails if a formula contains a symbol without an entry, or if a
+  symbol or a term is declared and never used. Fix the cause; do not bypass
+  the check.
 - Mark a defined term used outside its defining section with `[[key]]`, and
   declare it under `terms` in `site/notation.mjs`.
 - Refer to a numbered item with `<a data-ref="id"></a>`, and to an item on the
