@@ -68,9 +68,14 @@ Keep the framework super clean. It has three parts and nothing else:
 3. Analysis works with summaries of the state: closed ones, and ones compared
    with a reference.
 
-No node is privileged as the output. The loss is a node that holds a number
-and reads whatever values of the graph it wants. There is no symbol for a
-prediction or an output: each example states which values its loss reads.
+The loss is part of the model. The graph has exactly one sink, the loss `o`,
+and it holds a number. So a model is one real-valued function of the values
+at its roots, every node has a path to the loss, and the signals need no
+choice of an objective. The loss reads whatever values of the graph it wants.
+No other node is privileged: there is no symbol for a prediction or an
+output, and each example states which values its loss reads. Nothing is lost
+by this, because a node of empty shape together with its ancestors is again a
+model.
 
 No root is privileged either. The model has roots and nothing more: the
 division into parameter roots and data roots is not part of the graph. An
@@ -126,8 +131,7 @@ both pages.
   the long arrow, `f : X ⟶ Y` (the macro `\maps`).
 - A set of nodes as a subscript forms a family: `h_U = (h_v)_{v ∈ U}`, in the
   product space `ℝ^{n_U}`. The roots are `I`, the parameter roots `P ⊆ I`, and
-  so `θ = h_P` and `b = h_{I∖P}`. The objective, which is the loss in
-  training, is the node `o`.
+  so `θ = h_P` and `b = h_{I∖P}`. The loss is the node `o`.
 - A calligraphic letter is the space of the values of the quantity written
   with the same letter: `b ∈ ℬ`, `z ∈ 𝒵`, `S_t ∈ 𝒮`, `ε_t ∈ ℰ`. The parameters
   live in `Θ`.

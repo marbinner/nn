@@ -32,7 +32,7 @@
 <ol class="core">
 <li>
 <h3><a href="#model">The model is a graph</a></h3>
-<p>A finite directed acyclic graph whose nodes hold tensors. Values flow forwards along the edges \(\vertex\edge\vertexp\). Signals flow backwards from an objective \(\obj\) to every root.</p>
+<p>A finite directed acyclic graph whose nodes hold tensors. It has exactly one sink, the loss \(\obj\), which holds a number. Values flow forwards along the edges \(\vertex\edge\vertexp\). Signals flow backwards from the loss to every root.</p>
 <div class="eq key">\[
   \val{\vertex}=\fmap{\vertex}\bigl(\valin{\vertex}\bigr),
   \qquad
@@ -41,7 +41,7 @@
 </li>
 <li>
 <h3><a href="#training">Training is a random dynamical system</a></h3>
-<p>An experiment names a loss \(\obj\) and the parameter roots \(\proots\), which hold the parameters \(\param\). The other roots hold the batch \(\batcht{\step}\). A step maps the state and a fresh random draw to the next state. The default is stochastic gradient descent on the batch objective \(\Fb{\batcht{\step}}\), the value at the loss. In the mean it descends the expected loss \(\Ht{\step}\).</p>
+<p>An experiment names the parameter roots \(\proots\), which hold the parameters \(\param\). The other roots hold the batch \(\batcht{\step}\). A step maps the state and a fresh random draw to the next state. The default is stochastic gradient descent on the batch objective \(\Fb{\batcht{\step}}\), the value at the loss. In the mean it descends the expected loss \(\Ht{\step}\).</p>
 <div class="eq key">\[
   \begin{gathered}
   \state{\step+1}=\stepmap{\step}(\state{\step},\drawt{\step}),
@@ -60,7 +60,7 @@
 </li>
 </ol>
 
-<p>The graph privileges no node. Any node that holds a number can be the loss, the loss reads whatever it wants, and any roots can hold the parameters. Nothing is assumed about the data. The <a href="examples.html">examples</a> write linear regression, a feed-forward network and a decoder-only transformer in this form, and work through a reduced state.</p>
+<p>The loss is part of the model, and it reads whatever values it wants. No root is privileged: any roots can hold the parameters. Nothing is assumed about the data. The <a href="examples.html">examples</a> write linear regression, a feed-forward network and a decoder-only transformer in this form, and work through a reduced state.</p>
 </section>
 
 
@@ -115,9 +115,15 @@
 </div>
 
 <div class="def" id="def-model" data-title="Model">
-<p>A graph \((\nodes,{\edge})\) with a shape \(\shapev{\vertex}\) for every \(\vertex\in\nodes\) and a map for every \(\vertex\in\nodes\setminus\roots\):</p>
+<p>A graph \((\nodes,{\edge})\) with exactly one node without children, the <dfn>loss</dfn> \(\obj\), a shape for every node, and a map for every operation:</p>
 <div class="eq">\[
-  \fmap{\vertex}\colon\prod_{\vertexp\edge\vertex}\tens{\shapev{\vertexp}}\maps\tens{\shapev{\vertex}}.
+  \begin{aligned}
+  &\shapev{\vertex}\quad(\vertex\in\nodes),
+  \qquad
+  \shapev{\obj}=(),\\[0.3em]
+  &\fmap{\vertex}\colon\prod_{\vertexp\edge\vertex}\tens{\shapev{\vertexp}}\maps\tens{\shapev{\vertex}}
+  \quad(\vertex\in\nodes\setminus\roots).
+  \end{aligned}
 \]</div>
 </div>
 
@@ -140,7 +146,7 @@
   \val{\vertex}=\fmap{\vertex}\bigl(\valin{\vertex}\bigr),
   \qquad \vertex\in\nodes\setminus\roots.
 \]</div>
-<p>So every \(\val{\vertex}\) is a function of \(\val{\roots}\).</p>
+<p>So every \(\val{\vertex}\) is a function of \(\val{\roots}\), and the value \(\val{\obj}\) at the loss is a number.</p>
 </div>
 
 <h3>Derivatives</h3>
@@ -188,7 +194,7 @@
 </div>
 
 <div class="def" id="def-signals" data-title="Signals">
-<p>For a node \(\obj\in\nodes\) with \(\shapev{\obj}=()\), the <dfn>objective</dfn>, in reverse [[topological|topological order]]:</p>
+<p>In reverse [[topological|topological order]], starting from the loss:</p>
 <div class="eq">\[
   \sig{\vertex}=
   \begin{cases}
@@ -218,28 +224,21 @@
   =\sum_{\vertexp\in\nodes}\Bigl\langle\sum_{\vertex\,:\,\vertexp\edge\vertex}\Bigl(\dnode{\vertex}{\vertexp}\Bigr)^{\transp}\sig{\vertex},\ \valp{\vertexp}\Bigr\rangle
   =\sum_{\vertexp\in\nodes\setminus\{\obj\}}\ip{\sig{\vertexp}}{\valp{\vertexp}}.
 \]</div>
-<p>The last step is <a data-ref="def-signals"></a> for \(\vertexp\ne\obj\). For \(\vertexp=\obj\) the inner sum is zero: by induction in reverse topological order, the signal is zero at every node other than \(\obj\) from which no path leads to \(\obj\), and the children of \(\obj\) are such nodes. The left-hand side is the sum over all nodes without the terms of the roots, and the right-hand side is the same sum without the term of \(\obj\). Hence</p>
+<p>The last step is <a data-ref="def-signals"></a> for \(\vertexp\ne\obj\), and for \(\vertexp=\obj\) the inner sum is empty, because the loss has no children. The left-hand side is the sum over all nodes without the terms of the roots, and the right-hand side is the same sum without the term of \(\obj\). Hence</p>
 <div class="eq">\[
   \ip{\sig{\roots}}{\valp{\roots}}=\ip{\sig{\obj}}{\valp{\obj}}=\valp{\obj}=\Der\val{\obj}(\val{\roots})\,\valp{\roots}.
 \]</div>
 <p>This holds for every \(\valp{\roots}\), so \(\sig{\roots}=\grad\val{\obj}(\val{\roots})\) by <a data-ref="def-gradient"></a>.</p>
 </details>
-<p class="remark"><strong>Every node.</strong> Removing the edges into a node \(\vertex\) makes it a root. With the value \(\val{\vertex}\) at this root, all values and \(\sig{\vertex}\) are unchanged. So \(\sig{\vertex}\) is the gradient of \(\val{\obj}\) with respect to \(\val{\vertex}\) in the model without these edges.</p>
-<p class="remark"><strong>Blocks.</strong> Let a set of operations contain a node that is a [[descendant]] of all the others, and that is the only one with a child outside the set or serving as the objective. Replacing the set by one node with the composite map changes no value outside the set and, where <a data-ref="prop-chain"></a> applies, no signal outside it.</p>
+<p class="remark"><strong>Every node.</strong> For an operation \(\vertex\), add a root of shape \(\shapev{\vertex}\) whose value is added to \(\fmap{\vertex}\bigl(\valin{\vertex}\bigr)\). At the value \(0\) of this root, all values and signals are unchanged, and its signal is \(\sig{\vertex}\). So \(\sig{\vertex}\) is the gradient of \(\val{\obj}\) with respect to a perturbation of \(\val{\vertex}\).</p>
+<p class="remark"><strong>Blocks.</strong> Let a set of operations contain a node that is a [[descendant]] of all the others, and let no other node of the set have a child outside the set. Replacing the set by one node with the composite map changes no value outside the set and, where <a data-ref="prop-chain"></a> applies, no signal outside it.</p>
 </section>
 
 
 <section id="training">
 <h2>Training</h2>
 
-<h3>Loss and parameters</h3>
-
-<div class="def" id="def-loss" data-title="Loss">
-<p>A node of a model, taken as the objective:</p>
-<div class="eq">\[
-  \obj\in\nodes,\qquad\shapev{\obj}=().
-\]</div>
-</div>
+<h3>Parameters and batch</h3>
 
 <div class="def" id="def-proots" data-title="Parameter roots">
 <p>The roots that training moves:</p>
@@ -285,7 +284,7 @@
 <p>Random elements take values in [[borel|standard Borel spaces]], all maps are measurable, and expectations are finite wherever they are written.</p>
 
 <div class="def" id="def-experiment" data-title="Experiment">
-<p>A model with a loss \(\obj\) and parameter roots \(\proots\), together with an initial state and draws (<a data-ref="def-draws"></a>), step maps (<a data-ref="def-step"></a>), and the parameters and the batch of every step (<a data-ref="def-stepparam"></a> and <a data-ref="def-stepbatch"></a>).</p>
+<p>A model with parameter roots \(\proots\), together with an initial state and draws (<a data-ref="def-draws"></a>), step maps (<a data-ref="def-step"></a>), and the parameters and the batch of every step (<a data-ref="def-stepparam"></a> and <a data-ref="def-stepbatch"></a>).</p>
 </div>
 
 <div class="def" id="def-draws" data-title="Initial state, draws">
@@ -366,7 +365,7 @@
   \qquad \param\in\Pspace.
 \]</div>
 </div>
-<p class="remark">A model whose batch is one example, \(\Bspace=\Zspace\), with the batch objective \(\loss(\param;\exm)\), gives the per-example loss \(\loss\) for every \(\bsize\): take \(\bsize\) copies that share the parameter roots, and one more node that holds the mean of their losses.</p>
+<p class="remark">A model whose batch is one example, \(\Bspace=\Zspace\), with the batch objective \(\loss(\param;\exm)\), gives the per-example loss \(\loss\) for every \(\bsize\): take \(\bsize\) copies that share the parameter roots, and one more node, the loss, that holds the mean of theirs.</p>
 
 <h3>Stochastic gradient descent</h3>
 
