@@ -21,7 +21,7 @@
 <section id="overview" data-nonum>
 <h2>The examples at a glance</h2>
 
-<p>The first three examples write standard models as experiments (<a data-ref="index#def-experiment"></a>). Each one is a model with a loss and parameter roots (<a data-ref="index#def-loss"></a>), an initial state, and a rule that draws a batch and takes a step. No node is the output of a model, and the data need not come with labels. Each loss names what it reads: values of the graph, and parts of the training example. All of them use a [[perexample|per-example loss]] (<a data-ref="index#def-perexample"></a>). So each model is given for one training example \(\exm\), with a loss that holds \(\loss(\param;\exm)\). The model of a batch consists of \(\bsize\) copies that share the parameters, and its loss holds the mean of theirs. The <a href="#reduction">fourth</a> section works through a reduced state.</p>
+<p>The first three examples write standard models as experiments (<a data-ref="index#def-experiment"></a>). Each one is a model with a loss and parameter roots (<a data-ref="index#def-loss"></a>), an initial state, and a rule that draws a batch and takes a step. No node is the output of a model, and the data need not come with labels. Each loss names what it reads: values of the graph, and parts of the training example. All of them use a [[perexample|per-example loss]] (<a data-ref="index#def-perexample"></a>). So each model is given for one training example \(\exm\), and its loss has the value \(\loss(\param;\exm)\). The model of a batch consists of \(\bsize\) copies that share the parameters, and its loss is the mean of theirs. The <a href="#reduction">fourth</a> section works through a reduced state.</p>
 
 <div class="scroll">
 <table class="compare">
@@ -45,7 +45,7 @@
   <td>The squared loss</td>
   <td>The cross-entropy</td>
   <td>The mean cross-entropy of the next token</td></tr>
-<tr><td>[[exact|Exact]]</td>
+<tr><td>Differentiable</td>
   <td>Yes</td>
   <td>Except at the kink of a rectifier</td>
   <td>Yes</td></tr>
@@ -122,9 +122,9 @@ y -> loss
 
 <h3>In the terms of the framework</h3>
 <ul>
-<li>The model is [[exact]], and the state is \(\state{\step}=\paramt{\step}\).</li>
+<li>Every map is differentiable, and the state is \(\state{\step}=\paramt{\step}\).</li>
 <li>A backward pass leaves a signal at every root. With the error \(\param^{\transp}\inp-\lab\), it is the error times \(\inp\) at the parameters, the error times \(\param\) at the input, and minus the error at the label.</li>
-<li>The batches are independent draws from \(\trainlaw\), so the expected loss is the training objective, \(\Ht{\step}=\FQ\) (<a data-ref="index#lem-descent"></a>).</li>
+<li>The batches are independent draws from \(\trainlaw\), so the expected loss is the training objective, \(\Ht{\step}=\FQ\) (<a data-ref="index#prop-descent"></a>).</li>
 <li>A loss may read more than one operation and the label. Ridge regression adds a multiple of the squared length of \(\param\) to the loss. The loss then reads the parameters as well, and nothing else changes.</li>
 </ul>
 </section>
@@ -166,7 +166,7 @@ y -> loss
   \val{\Nlayer}=\Wl{\Nlayer}\,\val{\Nlayer-1}.
   \end{gathered}
 \]</div>
-<p>The rectifier \(\relu\) acts on each coordinate separately. It keeps a positive number and replaces a negative number by zero. Its derivative is \(1\) where it keeps and \(0\) where it drops. At zero it has no derivative, and it states \(0\). So the model is [[exact]] wherever no coordinate of \(\Wl{\layer}\,\val{\layer-1}\) is exactly zero in a hidden layer.</p>
+<p>The rectifier \(\relu\) acts on each coordinate separately. It keeps a positive number and replaces a negative number by zero. Its derivative is \(1\) where it keeps and \(0\) where it drops. At zero it has no derivative, and it states \(0\). So the signals are gradients (<a data-ref="index#prop-chain"></a>) wherever no coordinate of \(\Wl{\layer}\,\val{\layer-1}\) is exactly zero in a hidden layer.</p>
 
 <p>The loss is the cross-entropy. It turns the value of the last layer into one probability per class and reads off the probability of the label:</p>
 <div class="eq key" id="eq-ce">\[
@@ -323,7 +323,7 @@ z -> loss
 <h3>In the terms of the framework</h3>
 <ul>
 <li>The data has no labels. The same tokens are used twice: the embedding reads the first \(\Nctx\) of them, and the loss reads the last \(\Nctx\).</li>
-<li>The model is [[exact]]: every node map is differentiable in everything it reads, the one-hot tokens included. So \(\boutt{\step}=\grad\Fb{\batcht{\step}}(\paramt{\step})\), and the example receives a signal as well.</li>
+<li>Every map is differentiable in everything it reads, the one-hot tokens included. So \(\boutt{\step}=\grad\Fb{\batcht{\step}}(\paramt{\step})\), and the example receives a signal as well.</li>
 <li>The state is the parameters \(\paramt{\step}\) together with the two running averages.</li>
 <li>The batches are independent draws from \(\trainlaw\), so the expected loss is the training objective, \(\Ht{\step}=\FQ\).</li>
 </ul>

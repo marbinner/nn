@@ -27,13 +27,22 @@ defaults from the general rules, and link to the relevant sections. Keep
 derivations and worked examples off the framework page: they belong on the
 examples page, which opens with its own comparison of the experiments.
 
-Below the summary, the framework page is a sequence of numbered definitions
-and lemmas, and nothing else: it is succinct and mathematical. Every object
-and every word that the framework introduces is defined exactly, in a
-definition, before it is used. Every claim is a lemma with its hypotheses
-stated in full and a folded proof. Prose outside a statement is at most a
-short `<p class="remark">` below it. Describe the type of a map in words ("a
-map from … to …"), because the arrow is reserved for edges.
+Below the summary, the framework page is written the way a mathematician
+would write it: precise, concise, in standard language and notation. Say "a
+finite directed acyclic graph", "in topological order", "adjoint", "Fréchet
+derivative", "scalar", and write the type of a map as `f : X ⟶ Y`. Do not
+spell out in words what a standard term or a formula says.
+
+- Standard background goes into one short "Conventions" paragraph at the top
+  of a section, not into definitions.
+- A numbered definition introduces an object of the framework, in as few
+  words as exactness allows, with the defining formula displayed.
+- A result is a numbered proposition with its hypotheses stated in full and a
+  folded proof. A textbook fact (the states form a Markov chain) is one
+  sentence in a remark, without a proof.
+- Prose outside a statement is at most a short `<p class="remark">` below it.
+- A standard term gets its plain-language explanation in a hover card
+  (`[[key|shown text]]`), not in the text.
 
 # Design
 
@@ -74,10 +83,11 @@ inner product. We want signals at the data roots wherever possible: do not
 introduce a kind of value that cannot receive one.
 
 Nodes are differentiable maps. A node may state a replacement for its
-derivative (the rectifier at zero, stop-gradient); that is one definition, not
-extra machinery. A model is exact at given tensors at the roots if every node
-map is differentiable there and no node states a replacement, so a network
-with rectifiers is exact away from its kinks. A per-example loss is given by
+derivative (the rectifier at zero, stop-gradient); that is a remark, not extra
+machinery. There is no word for a model whose maps are all differentiable:
+a result states the hypothesis directly ("let every map be differentiable at
+the values it reads"), so a network with rectifiers is covered away from its
+kinks. Blocks are a remark too. A per-example loss is given by
 the model of one example: the model of a batch is `m` copies that share the
 parameter roots, with the mean of their losses as its loss. The examples draw
 the model of one example. Proofs are folded with `<details class="proof">`.
@@ -98,6 +108,8 @@ both pages.
   `v′` reads the value of `v`. "Parent" and "child" are words defined from it,
   not symbols, and `h_{→v}` is the list of values that arrive at `v`. The
   arrows of the diagrams are these edges.
+- The short arrow `→` is only ever an edge. The type of a map is written with
+  the long arrow, `f : X ⟶ Y` (the macro `\maps`).
 - The build fails if a formula contains a symbol without an entry, or if a
   symbol or a term is declared and never used. Fix the cause; do not bypass
   the check.

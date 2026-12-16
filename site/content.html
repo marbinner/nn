@@ -2,21 +2,21 @@
   The text of the framework. Together with examples.html and notation.mjs it
   is the single source of the website.
 
-  The page is a sequence of numbered definitions and lemmas. Every object is
-  defined exactly, prose is kept to what a statement needs, and proofs are
-  folded.
+  Below the summary the page is written in standard mathematical language:
+  a short paragraph of conventions for the background, numbered definitions
+  for the objects of the framework, and propositions with folded proofs.
 
   Math is written between \( \) and \[ \] and uses only the macros declared in
   notation.mjs, so that every symbol has a hover card. Inside math write
   &lt; and &gt; for the comparison signs.
 
   <section id="..."><h2>Title</h2>            numbered automatically
-  <div class="stmt" data-kind="Lemma" id="..." data-title="...">   numbered
+  <div class="stmt" data-kind="Proposition" id="..." data-title="...">   numbered
   <details class="proof"><summary>Proof</summary> ... </details>   folded proof
   <p class="remark"> ... </p>                  a remark below a statement
   <div class="eq" id="...">\[ ... \]</div>     numbered when it has an id
   <div class="eq key" ...>                     highlighted formula
-  <a data-ref="id"></a>                        becomes "Lemma 1.1", "(4)", "Section 2"
+  <a data-ref="id"></a>                        becomes "Proposition 1.4", "(4)", "Section 2"
   <a data-ref="examples#id"></a>               the same for the examples page
   [[key]] or [[key|shown text]]                a defined term from notation.mjs
 -->
@@ -62,39 +62,28 @@
 <section id="model">
 <h2>The model</h2>
 
-<div class="stmt" data-kind="Definition" id="def-tensor" data-title="Tensors">
-<p>A <dfn>shape</dfn> \(\shape\) is a finite list of positive integers, possibly empty. A <dfn>tensor</dfn> of shape \(\shape\) is an array of real numbers with one index for each entry of \(\shape\), running from \(1\) to that entry. Its <dfn>order</dfn> is the number of its indices: a number has order zero, a vector order one, a matrix order two. The tensors of shape \(\shape\) form the vector space \(\tens{\shape}\).</p>
-<ul>
-<li>The <dfn>inner product</dfn> \(\ip{\valg}{\valgp}\) of two tensors of the same shape is the sum of the products of their corresponding entries. The <dfn>norm</dfn> is \(\norm{\valg}=\sqrt{\ip{\valg}{\valg}}\).</li>
-<li>The <dfn>transpose</dfn> of a linear map \(\lin\) from \(\tens{\shape}\) to \(\tens{\shapep}\) is the linear map \(\lin^{\transp}\) from \(\tens{\shapep}\) to \(\tens{\shape}\) with \(\ip{\lin^{\transp}\valgp}{\valg}=\ip{\valgp}{\lin\,\valg}\) for all \(\valg\in\tens{\shape}\) and \(\valgp\in\tens{\shapep}\).</li>
-<li>The <dfn>derivative</dfn> of a map from \(\tens{\shape}\) to \(\tens{\shapep}\) at a tensor is the linear map from \(\tens{\shape}\) to \(\tens{\shapep}\) that approximates the map to first order there. The map is <dfn>differentiable</dfn> at the tensors where this linear map exists.</li>
-<li>The <dfn>gradient</dfn> \(\grad\) of a real function on \(\tens{\shape}\), at a tensor where it is differentiable, is the transpose of its derivative applied to the number \(1\). It is the tensor of the partial derivatives.</li>
-<li>A finite family of tensors is treated as one tensor, whose entries are the entries of its members. So all of the above applies to families.</li>
-</ul>
-</div>
+<p><strong>Conventions.</strong> A <dfn>shape</dfn> \(\shape\) is a finite tuple of positive integers, and \(\tens{\shape}\) is the space of the real arrays of shape \(\shape\), the <dfn>tensors</dfn> of shape \(\shape\). A tensor of empty shape is a <dfn>scalar</dfn>. On \(\tens{\shape}\) we use the entrywise inner product \(\ip{\valg}{\valgp}\) and its norm \(\norm{\valg}\). The adjoint of a linear map \(\lin\colon\tens{\shape}\maps\tens{\shapep}\) is the linear map \(\lin^{\transp}\colon\tens{\shapep}\maps\tens{\shape}\) with \(\ip{\lin^{\transp}\valgp}{\valg}=\ip{\valgp}{\lin\,\valg}\). Derivatives are [[frechet|Fréchet derivatives]]: the derivative of a map \(\tens{\shape}\maps\tens{\shapep}\) at a point is a linear map \(\tens{\shape}\maps\tens{\shapep}\). The gradient \(\grad\) of a real-valued map is the adjoint of its derivative applied to \(1\). A finite family of tensors is identified with one tensor.</p>
 
 <div class="stmt" data-kind="Definition" id="def-model" data-title="Model">
-<p>A <dfn>model</dfn> consists of</p>
-<ul>
-<li>a finite set of <dfn>nodes</dfn> and a set of <dfn>edges</dfn> \(\vertex\edge\vertexp\) between them, at most one from \(\vertex\) to \(\vertexp\), without a cycle \(\vertex\edge\cdots\edge\vertex\). An edge \(\vertex\edge\vertexp\) makes \(\vertex\) a <dfn>parent</dfn> of \(\vertexp\), and \(\vertexp\) a <dfn>child</dfn> of \(\vertex\). A node without parents is a <dfn>root</dfn>, and every other node is an <dfn>operation</dfn>;</li>
-<li>a shape \(\shapev{\vertex}\) for every node \(\vertex\). A node with the empty shape <dfn>holds a number</dfn>;</li>
-<li>for every operation \(\vertex\), a map \(\fmap{\vertex}\) that takes one tensor of shape \(\shapev{\vertexp}\) for each parent \(\vertexp\) of \(\vertex\), and returns a tensor of shape \(\shapev{\vertex}\).</li>
-</ul>
+<p>A <dfn>model</dfn> is a finite [[dag|directed acyclic graph]] with, for every node \(\vertex\), a shape \(\shapev{\vertex}\) and, unless \(\vertex\) is a root, a map</p>
+<div class="eq">\[
+  \fmap{\vertex}\colon\prod_{\vertexp\edge\vertex}\tens{\shapev{\vertexp}}\maps\tens{\shapev{\vertex}}.
+\]</div>
+<p>An edge \(\vertexp\edge\vertex\) makes \(\vertexp\) a <dfn>parent</dfn> of \(\vertex\), and \(\vertex\) a <dfn>child</dfn> of \(\vertexp\). A <dfn>root</dfn> is a node without parents, and every other node is an <dfn>operation</dfn>. A node of empty shape is <dfn>scalar</dfn>.</p>
 </div>
 
 <div class="stmt" data-kind="Definition" id="def-values" data-title="Values">
-<p>Let every root \(\vertex\) carry a tensor \(\val{\vertex}\) of shape \(\shapev{\vertex}\). The <dfn>value</dfn> \(\val{\vertex}\) at every operation is then defined by</p>
+<p>Given a tensor \(\val{\vertex}\in\tens{\shapev{\vertex}}\) at every root \(\vertex\), the <dfn>values</dfn> at the operations are defined in [[topological|topological order]] by</p>
 <div class="eq key" id="eq-forward">\[
   \val{\vertex}=\fmap{\vertex}\bigl(\valin{\vertex}\bigr),
   \qquad
-  \valin{\vertex}=\bigl(\val{\vertexp}\bigr)_{\vertexp\edge\vertex},
+  \valin{\vertex}=\bigl(\val{\vertexp}\bigr)_{\vertexp\edge\vertex}.
 \]</div>
-<p>taken in an order in which parents come before children. This defines every value, because the graph is finite and has no cycle.</p>
 </div>
-<p class="remark">No node is singled out as the output, and no root as data or as a parameter. Discrete things are written as tensors too: a token or a class is a <dfn>one-hot vector</dfn>, zeros with a single one at its index.</p>
+<p class="remark">No node is singled out as the output, and no root as data or as a parameter. Discrete objects are tensors too: a token or a class is a <dfn>one-hot vector</dfn>.</p>
 
 <div class="stmt" data-kind="Definition" id="def-signals" data-title="Signals">
-<p>Let one node that holds a number be the <dfn>objective</dfn>, and let the values be given by <a data-ref="eq-forward"></a>. For an edge \(\vertex\edge\vertexp\), \(\dnode{\vertexp}{\vertex}\) is the derivative of \(\fmap{\vertexp}\) with respect to the tensor it reads from \(\vertex\), taken at \(\valin{\vertexp}\). It is a linear map from \(\tens{\shapev{\vertex}}\) to \(\tens{\shapev{\vertexp}}\). The <dfn>signal</dfn> \(\sig{\vertex}\) is the tensor of shape \(\shapev{\vertex}\) defined by</p>
+<p>Fix a scalar node, the <dfn>objective</dfn>. The <dfn>signals</dfn> \(\sig{\vertex}\in\tens{\shapev{\vertex}}\) are defined in reverse [[topological|topological order]] by</p>
 <div class="eq key" id="eq-back">\[
   \sig{\vertex}=
   \begin{cases}
@@ -102,115 +91,81 @@
   \displaystyle\sum_{\vertexp\,:\,\vertex\edge\vertexp}\Bigl(\dnode{\vertexp}{\vertex}\Bigr)^{\transp}\sig{\vertexp} & \text{otherwise,}
   \end{cases}
 \]</div>
-<p>taken in an order in which children come before parents. A sum over no children is zero.</p>
+<p>where \(\dnode{\vertexp}{\vertex}\colon\tens{\shapev{\vertex}}\maps\tens{\shapev{\vertexp}}\) is the partial derivative of \(\fmap{\vertexp}\) with respect to \(\val{\vertex}\) at \(\valin{\vertexp}\). An empty sum is zero.</p>
 </div>
 
-<div class="stmt" data-kind="Definition" id="def-exact" data-title="Exact models">
-<p>A node \(\vertexp\) may <dfn>state</dfn> a linear map that <a data-ref="eq-back"></a> uses in place of \(\dnode{\vertexp}{\vertex}\). It must do so wherever this derivative does not exist. A model is <dfn>exact</dfn> at given tensors at the roots if, for every operation \(\vertexp\), the map \(\fmap{\vertexp}\) is differentiable at \(\valin{\vertexp}\) and \(\vertexp\) states no replacement there. It is exact if this holds for all tensors at the roots.</p>
-</div>
-<p class="remark">The rectifier states zero at zero, where it has no derivative. A stop-gradient node passes its value on and states zero everywhere.</p>
-
-<div class="stmt" data-kind="Lemma" id="lem-chain" data-title="Chain rule">
-<p>Let the model be exact at the tensors at its roots. For a node \(\vertex\), regard the objective as a function of the value at \(\vertex\): the value at \(\vertex\) is set to an arbitrary tensor of shape \(\shapev{\vertex}\), and every node that can be reached from \(\vertex\) along edges is evaluated again by <a data-ref="eq-forward"></a>. Then \(\sig{\vertex}\) is the gradient of this function at \(\val{\vertex}\).</p>
-<p>In particular, the signals at any set of roots form the gradient of the objective with respect to the tensors at these roots together.</p>
+<div class="stmt" data-kind="Proposition" id="prop-chain" data-title="Backpropagation">
+<p>Let every \(\fmap{\vertexp}\) be differentiable at \(\valin{\vertexp}\). Then for every node \(\vertex\), the signal \(\sig{\vertex}\) is the gradient of the value of the objective with respect to \(\val{\vertex}\), where the values at the [[descendant|descendants]] of \(\vertex\) follow <a data-ref="eq-forward"></a> and all other values are held fixed. In particular, the signals at any set of roots form the gradient of the value of the objective with respect to the tensors at these roots.</p>
 </div>
 <details class="proof"><summary>Proof</summary>
-<p>By induction in an order in which children come before parents. For the objective itself the function is the identity, with gradient \(1\). For a node from which the objective cannot be reached, the function is constant, and <a data-ref="eq-back"></a> gives zero. For any other node \(\vertex\), let each child read its own copy of the value at \(\vertex\). The objective is a differentiable function of these copies at \(\val{\vertex}\), because it is a composite of node maps that are differentiable at the values they read. Changing the copy read by the child \(\vertexp\) alone changes the objective only through the value at \(\vertexp\). By the chain rule and the induction hypothesis, the gradient with respect to this copy is \(\bigl(\dnode{\vertexp}{\vertex}\bigr)^{\transp}\sig{\vertexp}\). When all copies are set to the same tensor, these gradients add up, which is <a data-ref="eq-back"></a>.</p>
-<p>For a set of roots, the objective is a differentiable function of their tensors together, again as a composite of node maps. So its gradient consists of the gradients for the single roots.</p>
+<p>By induction in reverse topological order. The claim holds for the objective, whose value is the identity function of itself. It holds for every other node that has no path to the objective: the value of the objective does not depend on it, and <a data-ref="eq-back"></a> gives zero. For any other node \(\vertex\), let each child read its own copy of \(\val{\vertex}\). The value of the objective is differentiable in these copies, as a composite of differentiable maps, and it depends on the copy read by a child \(\vertexp\) only through \(\val{\vertexp}\). By the chain rule and the induction hypothesis, its gradient with respect to this copy is \(\bigl(\dnode{\vertexp}{\vertex}\bigr)^{\transp}\sig{\vertexp}\). Setting all copies equal to \(\val{\vertex}\) adds these gradients up, which is <a data-ref="eq-back"></a>.</p>
+<p>For a set of roots, the value of the objective is differentiable in their tensors jointly, again as a composite. So its gradient is the family of the gradients for the single roots.</p>
 </details>
-
-<div class="stmt" data-kind="Lemma" id="lem-blocks" data-title="Blocks">
-<p>Let a set of operations contain a node \(\vertex\) such that every other node of the set has a path of edges to \(\vertex\), and no other node of the set is the objective or has a child outside the set. Replace the set by one node: its shape is \(\shapev{\vertex}\), its parents are the parents that nodes of the set have outside the set, its children are the children of \(\vertex\) outside the set, and its map is the composite of the maps of the set, which returns the value at \(\vertex\). Then no value outside the set changes. Where the model is exact, no signal outside the set changes either.</p>
-</div>
-<details class="proof"><summary>Proof</summary>
-<p>The new graph has no cycle: a cycle through the new node would give a path from a child of \(\vertex\) to a parent of a node of the set, and that node has a path to \(\vertex\), which closes a cycle in the old graph. The new map computes the value at \(\vertex\) from the values that the set reads from outside, exactly as the set did, so the values outside the set agree. For a node outside the set, the objective as a function of the value at this node is then the same function in both models. By <a data-ref="lem-chain"></a>, its signal is the same.</p>
-</details>
-<p class="remark">So a model can be drawn at any level of detail: a layer, a block of layers, or a whole network can be one node.</p>
+<p class="remark"><strong>Stated derivatives.</strong> A node \(\vertexp\) may state a linear map that <a data-ref="eq-back"></a> uses in place of \(\dnode{\vertexp}{\vertex}\), and it must do so where this derivative does not exist. The rectifier states \(0\) at \(0\). A stop-gradient node is the identity and states \(0\) everywhere. <a data-ref="prop-chain"></a> applies as long as no stated map is used.</p>
+<p class="remark"><strong>Blocks.</strong> Let a set of operations contain a node that is a descendant of all the others, and that is the only one with a child outside the set or serving as the objective. Replacing the set by one node with the composite map changes no value outside the set and, where <a data-ref="prop-chain"></a> applies, no signal.</p>
 </section>
 
 
 <section id="training">
 <h2>Training</h2>
 
-<p class="fineprint">In this section and the next, random quantities take values in spaces of tensors or in other standard Borel spaces, all maps are measurable, and expectations are finite wherever they are written.</p>
+<p><strong>Conventions.</strong> Random elements take values in standard Borel spaces, all maps are measurable, and expectations are finite wherever they are written.</p>
 
 <div class="stmt" data-kind="Definition" id="def-loss" data-title="Loss, parameters and batch">
-<p>Take a model, a node of it that holds a number, and a set of its roots.</p>
-<ul>
-<li>The node is the <dfn>loss</dfn>, taken as the objective.</li>
-<li>The roots of the set are the <dfn>parameter roots</dfn>. The tensors at them together are the <dfn>parameters</dfn> \(\param\).</li>
-<li>The other roots are the <dfn>data roots</dfn>. The tensors at them together are the <dfn>data</dfn>, also called a <dfn>batch</dfn> \(\batch\).</li>
-</ul>
-<p>The <dfn>batch objective</dfn> \(\Fb{\batch}(\param)\) is the value at the loss when the data roots carry \(\batch\) and the parameter roots carry \(\param\).</p>
+<p>Fix a model, a scalar node of it, the <dfn>loss</dfn>, and a set of its roots, the <dfn>parameter roots</dfn>. The other roots are the <dfn>data roots</dfn>, and the loss is taken as the objective. The <dfn>parameters</dfn> \(\param\) are the tensors at the parameter roots, and a <dfn>batch</dfn> \(\batch\) is the tensors at the data roots, the <dfn>data</dfn>. The <dfn>batch objective</dfn> \(\Fb{\batch}(\param)\) is the resulting value of the loss.</p>
 </div>
 <p class="remark">The graph does not say which roots are parameter roots. They are the roots that training moves: usually the weights of a network, only some of them when the rest are frozen, or the input when an adversarial example is sought.</p>
 
 <div class="stmt" data-kind="Definition" id="def-perexample" data-title="Per-example loss">
-<p>Let the data roots be divided into \(\bsize\) groups with the same shapes, so that a batch is a list of \(\bsize\) <dfn>examples</dfn> \(\exm\), one for each group. The loss is <dfn>per-example</dfn> if there is a real function \(\loss\) of the parameters and one example such that, for every batch \(\batch\) and all parameters \(\param\),</p>
+<p>Let the data roots be divided into \(\bsize\) groups of equal shapes, so that a batch is a list of \(\bsize\) <dfn>examples</dfn> \(\exm\). The loss is <dfn>per-example</dfn> if there is a real-valued map \(\loss\) such that, for all \(\batch\) and \(\param\),</p>
 <div class="eq" id="eq-loss">\[
   \Fb{\batch}(\param)=\frac{1}{\bsize}\sum_{\exm\in\batch}\loss(\param;\exm).
 \]</div>
-<p>For a <dfn>training law</dfn> \(\trainlaw\), a probability law on examples, the <dfn>training objective</dfn> is</p>
+<p>For a probability law \(\trainlaw\) on examples, the <dfn>training law</dfn>, the <dfn>training objective</dfn> is</p>
 <div class="eq" id="eq-objective">\[
   \FQ(\param)=\E_{\exm\distas\trainlaw}\,\loss(\param;\exm).
 \]</div>
 </div>
-<p class="remark">A per-example loss is given by the model of one example, whose loss holds \(\loss(\param;\exm)\). The model of a batch consists of \(\bsize\) copies of it that share the parameter roots, and of a loss that holds the mean of their losses. Nothing is assumed about an example: it can be an input with a label, a piece of text, or anything else. A per-example loss is not required either: with batch normalization an operation reads the whole batch, and a contrastive loss compares the examples of a batch with each other.</p>
+<p class="remark">A per-example loss is given by the model of one example, whose loss has the value \(\loss(\param;\exm)\). The model of a batch consists of \(\bsize\) copies that share the parameter roots, and of the mean of their losses. Nothing is assumed about an example, and a per-example loss is not required: batch normalization and contrastive losses read the whole batch.</p>
 
 <div class="stmt" data-kind="Definition" id="def-experiment" data-title="Experiment">
-<p>An <dfn>experiment</dfn> consists of a model with a loss and parameter roots, and</p>
-<ul>
-<li>a space of <dfn>states</dfn>, and a random initial state \(\state{0}\);</li>
-<li>for every <dfn>step</dfn> \(\step=0,1,\ldots\), a random <dfn>draw</dfn> \(\drawt{\step}\) and a <dfn>step map</dfn> \(\stepmap{\step}\), which sends a state and a draw to a state. The draws are independent of each other and of \(\state{0}\);</li>
-<li>for every step \(\step\), the parameters \(\paramt{\step}\) as a function of the state \(\state{\step}\), and the batch \(\batcht{\step}\) as a function of \((\state{\step},\drawt{\step})\).</li>
-</ul>
-<p>The later states are</p>
+<p>An <dfn>experiment</dfn> consists of a model with a loss and parameter roots, a random initial <dfn>state</dfn> \(\state{0}\), random <dfn>draws</dfn> \(\drawt{0},\drawt{1},\ldots\) such that \(\state{0},\drawt{0},\drawt{1},\ldots\) are independent, and <dfn>step maps</dfn> \(\stepmap{\step}\). The states are</p>
 <div class="eq key" id="eq-step">\[
-  \state{\step+1}=\stepmap{\step}(\state{\step},\drawt{\step}).
+  \state{\step+1}=\stepmap{\step}(\state{\step},\drawt{\step}),
+  \qquad \step=0,1,\ldots
 \]</div>
-<p>The <dfn>signal at the parameters</dfn> \(\boutt{\step}\) consists of the signals at the parameter roots, for the data \(\batcht{\step}\) and the parameters \(\paramt{\step}\).</p>
+<p>At every step, the parameters \(\paramt{\step}\) are a function of \(\state{\step}\), and the batch \(\batcht{\step}\) is a function of \((\state{\step},\drawt{\step})\). The <dfn>signal at the parameters</dfn> \(\boutt{\step}\) is the family of the signals at the parameter roots for \(\paramt{\step}\) and \(\batcht{\step}\).</p>
 </div>
-<p class="remark">Where the model is [[exact]], <a data-ref="lem-chain"></a> gives \(\boutt{\step}=\grad\Fb{\batcht{\step}}(\paramt{\step})\), the gradient with respect to the parameters.</p>
-
-<div class="stmt" data-kind="Lemma" id="lem-markov" data-title="Markov property">
-<p>The states of an experiment form a Markov chain:</p>
-<div class="eq">\[
-  \Law\bigl(\state{\step+1}\given\state{0},\ldots,\state{\step}\bigr)=\Law\bigl(\state{\step+1}\given\state{\step}\bigr).
-\]</div>
-</div>
-<details class="proof"><summary>Proof</summary>
-<p>The states \(\state{0},\ldots,\state{\step}\) are functions of \(\state{0},\drawt{0},\ldots,\drawt{\step-1}\), so the draw \(\drawt{\step}\) is independent of them. Given \(\state{0},\ldots,\state{\step}\), the law of \(\state{\step+1}=\stepmap{\step}(\state{\step},\drawt{\step})\) is therefore the law of the step map applied to the known state \(\state{\step}\) and the draw \(\drawt{\step}\). It depends on \(\state{\step}\) alone.</p>
-</details>
+<p class="remark">The states form a Markov chain, because \(\state{\step+1}\) is a function of \(\state{\step}\) and of \(\drawt{\step}\), which is independent of \(\state{0},\ldots,\state{\step}\). Where every \(\fmap{\vertex}\) is differentiable, <a data-ref="prop-chain"></a> gives \(\boutt{\step}=\grad\Fb{\batcht{\step}}(\paramt{\step})\).</p>
 
 <div class="stmt" data-kind="Definition" id="def-default" data-title="Default experiment">
-<p>The <dfn>default experiment</dfn> is stochastic gradient descent in its simplest form. The model is exact and the loss is per-example. The state is \(\state{\step}=\paramt{\step}\). The draw is the batch, \(\drawt{\step}=\batcht{\step}\), and consists of \(\bsize\) independent draws from \(\trainlaw\). For a <dfn>step size</dfn> \(\lr&gt;0\),</p>
+<p>The <dfn>default experiment</dfn> is stochastic gradient descent. Every \(\fmap{\vertex}\) is differentiable, the loss is per-example, the state is \(\state{\step}=\paramt{\step}\), and the draw is the batch \(\drawt{\step}=\batcht{\step}\), which consists of \(\bsize\) independent examples with law \(\trainlaw\). For a <dfn>step size</dfn> \(\lr&gt;0\),</p>
 <div class="eq key" id="eq-sgd">\[
   \paramt{\step+1}=\paramt{\step}-\lr\,\boutt{\step}=\paramt{\step}-\lr\,\grad\Fb{\batcht{\step}}(\paramt{\step}).
 \]</div>
 </div>
 
 <div class="stmt" data-kind="Definition" id="def-expected" data-title="Expected loss">
-<p>\(\Et\) is the conditional expectation given \(\state{0},\drawt{0},\ldots,\drawt{\step-1}\), that is, given everything before the draw of step \(\step\). The draw \(\drawt{\step}\) is independent of these, so \(\Et\) is the average over \(\drawt{\step}\) alone. The <dfn>expected loss</dfn> of step \(\step\) is</p>
+<p>Let \(\Et\) be the conditional expectation given \(\state{\step}\). On a function of \((\state{\step},\drawt{\step})\) it averages over the draw \(\drawt{\step}\) alone. The <dfn>expected loss</dfn> of step \(\step\) is</p>
 <div class="eq key" id="eq-expected">\[
-  \Ht{\step}(\param)=\Et\bigl[\Fb{\batcht{\step}}(\param)\bigr],
+  \Ht{\step}(\param)=\Et\bigl[\Fb{\batcht{\step}}(\param)\bigr].
 \]</div>
-<p>a function of \(\param\) and of the state \(\state{\step}\).</p>
 </div>
 
-<div class="stmt" data-kind="Lemma" id="lem-descent" data-title="What a step descends">
+<div class="stmt" data-kind="Proposition" id="prop-descent" data-title="What a step descends">
 <ul>
-<li>Let the model be exact, and suppose that on every bounded set of parameters \(\param\), the norm \(\norm{\grad\Fb{\batcht{\step}}(\param)}\) is bounded by a random variable with finite expectation. Then
+<li>Let every \(\fmap{\vertex}\) be differentiable, and let \(\norm{\grad\Fb{\batcht{\step}}(\param)}\) be bounded on every bounded set of \(\param\) by an integrable random variable. Then
 <div class="eq" id="eq-mean">\[
   \Et\,\boutt{\step}=\grad\Ht{\step}(\paramt{\step}).
 \]</div></li>
-<li>Let the loss be per-example, and let the batch \(\batcht{\step}\) be a function of the draw \(\drawt{\step}\) alone, each of its examples having the law \(\trainlaw\). Then \(\Ht{\step}=\FQ\).</li>
+<li>Let the loss be per-example, and let \(\batcht{\step}\) be a function of \(\drawt{\step}\) alone whose examples each have the law \(\trainlaw\). Then \(\Ht{\step}=\FQ\).</li>
 </ul>
 </div>
 <details class="proof"><summary>Proof</summary>
-<p>For the first part, fix \(\param\). On a ball around \(\param\), the batch objective changes by at most the bound times the distance, by the mean value inequality. So the error of its first-order approximation at \(\param\), divided by the distance, is at most twice the bound, and it tends to zero. By dominated convergence its average over the draw tends to zero as well, which says that \(\grad\Ht{\step}(\param)=\Et\bigl[\grad\Fb{\batcht{\step}}(\param)\bigr]\). The parameters \(\paramt{\step}\) do not depend on the draw \(\drawt{\step}\), so the identity holds at \(\param=\paramt{\step}\), where \(\grad\Fb{\batcht{\step}}(\paramt{\step})=\boutt{\step}\) by <a data-ref="lem-chain"></a>.</p>
-<p>For the second part, the batch does not depend on the state, so \(\Ht{\step}(\param)\) is the plain expectation of <a data-ref="eq-loss"></a>. The loss of each of its \(\bsize\) examples has the expectation \(\FQ(\param)\).</p>
+<p>For the first part, fix \(\param\). By the mean value inequality, on a ball around \(\param\) the batch objective changes by at most the bound times the distance. So the error of its first-order approximation at \(\param\), divided by the distance, is at most twice the bound, and it tends to zero. By dominated convergence so does its conditional expectation, which gives \(\grad\Ht{\step}(\param)=\Et\bigl[\grad\Fb{\batcht{\step}}(\param)\bigr]\). Since \(\paramt{\step}\) is a function of \(\state{\step}\), this holds at \(\param=\paramt{\step}\), where \(\grad\Fb{\batcht{\step}}(\paramt{\step})=\boutt{\step}\) by <a data-ref="prop-chain"></a>.</p>
+<p>For the second part, the batch is independent of \(\state{\step}\), so \(\Ht{\step}(\param)\) is the expectation of <a data-ref="eq-loss"></a>, in which the loss of each example has the expectation \(\FQ(\param)\).</p>
 </details>
-<p class="remark">Both parts apply to the default experiment, given the bound: \(\Et\,\paramt{\step+1}=\paramt{\step}-\lr\,\grad\FQ(\paramt{\step})\). When the batch depends on the state, as when examples are used without replacement, \(\Ht{\step}\) differs from \(\FQ\).</p>
+<p class="remark">Both parts apply to the default experiment, given the bound: \(\Et\,\paramt{\step+1}=\paramt{\step}-\lr\,\grad\FQ(\paramt{\step})\). When the batch depends on the state, as in sampling without replacement, \(\Ht{\step}\) differs from \(\FQ\).</p>
 </section>
 
 
@@ -218,51 +173,45 @@
 <h2>Reduced states</h2>
 
 <div class="stmt" data-kind="Definition" id="def-summary" data-title="Summaries">
-<p>Fix an experiment. A <dfn>target</dfn> \(\target\) and a <dfn>summary</dfn> \(\summ\) are functions of the state, and the values of the summary are</p>
-<div class="eq">\[
-  \sumval{\step}=\summ(\state{\step}).
-\]</div>
-<p>One random quantity <dfn>determines</dfn> another if the second is almost surely a function of the first. A summary is</p>
+<p>Fix an experiment. A <dfn>summary</dfn> \(\summ\) and a <dfn>target</dfn> \(\target\) are maps on the space of states, and \(\sumval{\step}=\summ(\state{\step})\). A random element <dfn>determines</dfn> another if the second is almost surely a function of the first. The summary is</p>
 <ul>
-<li><dfn>closed</dfn> if, for every \(\step\), \(\sumval{\step}\) determines the conditional law \(\Law(\sumval{\step+1}\given\state{\step})\);</li>
-<li><dfn>sufficient</dfn> for \(\target\) if it is closed and, for every \(\step\), \(\sumval{\step}\) determines \(\target(\state{\step})\);</li>
-<li><dfn>minimal</dfn> for \(\target\) if it is sufficient and, for every sufficient summary \(\summp\) and every \(\step\), \(\summp(\state{\step})\) determines \(\sumval{\step}\).</li>
+<li><dfn>closed</dfn> if \(\sumval{\step}\) determines \(\Law(\sumval{\step+1}\given\state{\step})\) for every \(\step\);</li>
+<li><dfn>sufficient</dfn> for \(\target\) if it is closed and \(\sumval{\step}\) determines \(\target(\state{\step})\) for every \(\step\);</li>
+<li><dfn>minimal</dfn> for \(\target\) if it is sufficient and \(\summp(\state{\step})\) determines \(\sumval{\step}\) for every sufficient summary \(\summp\) and every \(\step\).</li>
 </ul>
 </div>
+<p class="remark">Closure is known as lumpability, or as Dynkin's criterion for a function of a Markov chain to be a Markov chain. It asks for more than predicting the target: the summary has to predict itself. Minimality compares the information that a summary retains, not its dimension.</p>
 
-<div class="stmt" data-kind="Lemma" id="lem-reduced" data-title="Reduced chain">
-<p>For a closed summary and every \(\step\),</p>
-<div class="eq">\[
+<div class="stmt" data-kind="Proposition" id="prop-reduced" data-title="Reduced chain">
+<p>If the summary is closed, then for every \(\step\),</p>
+<div class="eq" id="eq-reduced">\[
   \Law\bigl(\sumval{\step+1}\given\state{0},\ldots,\state{\step}\bigr)=\Law\bigl(\sumval{\step+1}\given\sumval{\step}\bigr).
 \]</div>
-<p>In particular, the values \(\sumval{0},\sumval{1},\ldots\) form a Markov chain.</p>
+<p>In particular, \(\sumval{0},\sumval{1},\ldots\) is a Markov chain.</p>
 </div>
 <details class="proof"><summary>Proof</summary>
-<p>By <a data-ref="lem-markov"></a>, the law of \(\sumval{\step+1}=\summ(\state{\step+1})\) given \(\state{0},\ldots,\state{\step}\) is its law given \(\state{\step}\). Because the summary is closed, that law is a function of \(\sumval{\step}\). A conditional law that depends on the conditioning only through \(\sumval{\step}\) is the conditional law given \(\sumval{\step}\). The values \(\sumval{0},\ldots,\sumval{\step}\) are functions of \(\state{0},\ldots,\state{\step}\), so the same holds given them.</p>
+<p>The states form a Markov chain, so the law of \(\sumval{\step+1}=\summ(\state{\step+1})\) given \(\state{0},\ldots,\state{\step}\) is its law given \(\state{\step}\). By closure, that law is a function of \(\sumval{\step}\), and \(\sumval{\step}\) is a function of \(\state{0},\ldots,\state{\step}\). So it is the law given \(\sumval{\step}\), and also the law given \(\sumval{0},\ldots,\sumval{\step}\).</p>
 </details>
-<p class="remark">Minimality compares the information that a summary retains, not its dimension. Closure asks for more than predicting the target: the summary has to predict itself.</p>
 
 <div class="stmt" data-kind="Definition" id="def-reference" data-title="Reference and defect">
-<p>Let the summary take its values in a space with a metric \(\dist\). A <dfn>reference</dfn> consists of a starting value \(\refval{0}\), which may depend on \(\state{0}\), and, for every \(\step\), a <dfn>reference rule</dfn> \(\refstep{\step}\): a map that sends a summary value and a draw to a summary value. Its values are driven by the draws of the experiment:</p>
+<p>Let the summary take its values in a metric space with metric \(\dist\). A <dfn>reference</dfn> consists of a value \(\refval{0}\), which may depend on \(\state{0}\), and of <dfn>reference rules</dfn> \(\refstep{\step}\), which map a summary value and a draw to a summary value. The reference runs on the draws of the experiment, and the <dfn>defect</dfn> \(\defect{\step}\) is the distance by which a step of the summary misses the rule:</p>
 <div class="eq" id="eq-reference">\[
-  \refval{\step+1}=\refstep{\step}(\refval{\step},\drawt{\step}).
-\]</div>
-<p>The <dfn>defect</dfn> of step \(\step\) is the distance between where the summary lands and where the reference would send it from the same place:</p>
-<div class="eq" id="eq-defect">\[
+  \begin{gathered}
+  \refval{\step+1}=\refstep{\step}(\refval{\step},\drawt{\step}),\\[0.4em]
   \defect{\step}=\dist\bigl(\sumval{\step+1},\ \refstep{\step}(\sumval{\step},\drawt{\step})\bigr).
+  \end{gathered}
 \]</div>
 </div>
 
-<div class="stmt" data-kind="Lemma" id="lem-comparison" data-title="Comparison">
-<p>Let \(\lip\ge0\), and suppose that every \(\refstep{\step}\) is \(\lip\)-Lipschitz in the summary value: for all summary values \(\sumvalg,\sumvalgp\) and every draw \(\drawg\),</p>
+<div class="stmt" data-kind="Proposition" id="prop-comparison" data-title="Comparison">
+<p>Let every \(\refstep{\step}\) be \(\lip\)-Lipschitz in the summary value: for all \(\sumvalg,\sumvalgp\) and \(\drawg\),</p>
 <div class="eq">\[
   \dist\bigl(\refstep{\step}(\sumvalg,\drawg),\refstep{\step}(\sumvalgp,\drawg)\bigr)\le\lip\,\dist(\sumvalg,\sumvalgp).
 \]</div>
-<p>Then, for every \(\step\),</p>
+<p>Then, for every \(\step\) and every \(\horizon\),</p>
 <div class="eq key" id="eq-comparison">\[
   \dist(\sumval{\step+1},\refval{\step+1})\le\lip\,\dist(\sumval{\step},\refval{\step})+\defect{\step},
 \]</div>
-<p>and, for every number of steps \(\horizon\),</p>
 <div class="eq" id="eq-unrolled">\[
   \dist(\sumval{\horizon},\refval{\horizon})\le\lip^{\horizon}\,\dist(\sumval{0},\refval{0})+\sum_{\step&lt;\horizon}\lip^{\horizon-1-\step}\,\defect{\step}.
 \]</div>
@@ -274,16 +223,16 @@
   \le\defect{\step}+\dist\bigl(\refstep{\step}(\sumval{\step},\drawt{\step}),\refstep{\step}(\refval{\step},\drawt{\step})\bigr)
   \le\defect{\step}+\lip\,\dist(\sumval{\step},\refval{\step}).
 \]</div>
-<p>Applying this step after step gives the second bound.</p>
+<p>Iterating gives the second bound.</p>
 </details>
 
-<div class="stmt" data-kind="Lemma" id="lem-zero" data-title="Zero-defect test">
-<p>If \(\defect{\step}=0\) almost surely for every \(\step\), that is, \(\sumval{\step+1}=\refstep{\step}(\sumval{\step},\drawt{\step})\), then the summary is closed.</p>
+<div class="stmt" data-kind="Proposition" id="prop-zero" data-title="Zero-defect test">
+<p>If \(\defect{\step}=0\) almost surely for every \(\step\), then the summary is closed.</p>
 </div>
 <details class="proof"><summary>Proof</summary>
-<p>The draw \(\drawt{\step}\) is independent of \(\state{\step}\). So given \(\state{\step}\), the law of \(\sumval{\step+1}\) is the law of \(\refstep{\step}\) applied to the known value \(\sumval{\step}\) and the draw \(\drawt{\step}\). It is a function of \(\sumval{\step}\).</p>
+<p>Then \(\sumval{\step+1}=\refstep{\step}(\sumval{\step},\drawt{\step})\) almost surely, and \(\drawt{\step}\) is independent of \(\state{\step}\). So the law of \(\sumval{\step+1}\) given \(\state{\step}\) is the law of \(\refstep{\step}\) at the known value \(\sumval{\step}\) and the draw \(\drawt{\step}\), a function of \(\sumval{\step}\).</p>
 </details>
-<p class="remark">Typical references are gradient flow, descent on \(\FQ\) without sampling, and linearized models. The comparison needs small defects, and a constant \(\lip\) that does not amplify earlier errors.</p>
+<p class="remark">Typical references are descent on \(\FQ\) without sampling and linearized models. The comparison is useful when the defects are small and \(\lip\) does not amplify earlier errors.</p>
 </section>
 
 <!--NOTATION-->

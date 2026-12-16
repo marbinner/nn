@@ -393,7 +393,6 @@ details.proof > summary {
 details.proof[open] > summary { margin-bottom: .5rem; }
 details.proof > summary::after { content: " (show)"; font: 400 13px var(--sans); color: var(--muted); }
 details.proof[open] > summary::after { content: ""; }
-.fineprint { margin: 0 0 1.4rem; font-size: .9em; color: var(--muted); }
 /* a remark below a statement */
 .remark { margin: -.6rem 0 1.5rem; padding: .1rem 0 .1rem 1.15rem; border-left: 4px solid var(--rule); font-size: .95em; }
 .stmt > ul { margin-bottom: .6rem; }
