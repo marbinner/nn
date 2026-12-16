@@ -21,7 +21,7 @@
 <section id="overview" data-nonum>
 <h2>The examples at a glance</h2>
 
-<p>The first three examples write standard models as experiments (<a data-ref="index#def-experiment"></a>). Each one is a model with parameter sources, an initial state, and a rule that draws a batch and takes a step. The loss is part of the model: it is its only [[sink]], the node that no other node reads. No node is the output of a model, and the data need not come with labels. Each loss names what it reads: values of the graph, and parts of the training example. All of them use a [[perexample|per-example loss]] (<a data-ref="index#def-perexample"></a>). So each model is given for one training example \(\exm\), and its loss has the value \(\loss(\param;\exm)\). The model of a batch consists of \(\bsize\) copies that share the parameters, and its loss is the mean of theirs. The <a href="#reduction">fourth</a> section works through a reduced state.</p>
+<p>The first three examples write standard models as experiments (<a data-ref="index#def-experiment"></a>). Each one is a model with parameter sources, an initial state, and a rule that draws a batch and takes a step. The loss is part of the model: it is its only [[sink]], the node that no other node reads. No node is the output of a model, and the data need not come with labels. Each loss names what it reads: values of the graph, and parts of the training example. All of them use a [[perexample|per-example loss]] (<a data-ref="index#def-perexample"></a>). So each model is given for one training example \(\exm\), and its loss has the value \(\loss(\param;\exm)\). The model of a batch consists of \(\bsize\) copies that share the parameters, and its loss is the mean of theirs. The <a href="#reduction">fourth</a> section finds a minimal summary of a small network.</p>
 
 <div class="scroll">
 <table class="compare">
@@ -124,7 +124,7 @@ y -> loss
 <ul>
 <li>Every map is differentiable, and the state is \(\state{\step}=\paramt{\step}\).</li>
 <li>A backward pass leaves a signal at every source. With the error \(\param^{\transp}\inp-\lab\), it is the error times \(\inp\) at the parameters, the error times \(\param\) at the input, and minus the error at the label.</li>
-<li>The batches are independent draws from \(\trainlaw\), so the expected loss is the training objective, \(\Ht{\step}=\FQ\) (<a data-ref="index#prop-descent"></a>).</li>
+<li>The batches are independent draws from \(\trainlaw\), so the expected batch objective is the training objective, \(\Ht{\step}=\FQ\) (<a data-ref="index#prop-descent"></a>).</li>
 <li>A loss may read more than one operation and the label. Ridge regression adds a multiple of the squared length of \(\param\) to the loss. The loss then reads the parameters as well, and nothing else changes.</li>
 </ul>
 </section>
@@ -166,7 +166,7 @@ y -> loss
   \val{\Nlayer}=\Wl{\Nlayer}\,\val{\Nlayer-1}.
   \end{gathered}
 \]</div>
-<p>The rectifier \(\relu\) acts on each coordinate separately. It keeps a positive number and replaces a negative number by zero. Its derivative is \(1\) where it keeps and \(0\) where it drops. At zero it has no derivative, and it states \(0\). So the signals are gradients (<a data-ref="index#prop-chain"></a>) wherever no coordinate of \(\Wl{\layer}\,\val{\layer-1}\) is exactly zero in a hidden layer.</p>
+<p>The rectifier \(\relu\) acts on each coordinate separately. It keeps a positive number and replaces a negative number by zero. Its derivative is \(1\) where it keeps and \(0\) where it drops. At zero it has no derivative, and its derivative is replaced by \(0\) (<a data-ref="index#def-dnode"></a>). So the signals are gradients (<a data-ref="index#prop-chain"></a>) wherever no coordinate of \(\Wl{\layer}\,\val{\layer-1}\) is exactly zero in a hidden layer.</p>
 
 <p>The loss is the cross-entropy. It turns the value of the last layer into one probability per class and reads off the probability of the label:</p>
 <div class="eq key" id="eq-ce">\[
@@ -195,7 +195,7 @@ y -> loss
 <ul>
 <li>The state is the parameters \(\paramt{\step}\) together with the set of examples not yet used in the epoch.</li>
 <li>With batch normalization the layers would read the whole batch. The graph is then the graph of a batch, and there is no per-example loss. The batch objective is still the value of the loss node.</li>
-<li>The batches are not independent draws, because a batch depends on which examples are left. Given the past, every unused example is equally likely to be in the next batch. So the expected loss \(\Ht{\step}\) is the mean loss over the unused examples. It equals the training objective \(\FQ\) only at the start of an epoch.</li>
+<li>The batches are not independent draws, because a batch depends on which examples are left. Given the past, every unused example is equally likely to be in the next batch. So the expected batch objective \(\Ht{\step}\) is the mean loss over the unused examples. It equals the training objective \(\FQ\) only at the start of an epoch.</li>
 </ul>
 </section>
 
@@ -325,7 +325,7 @@ z -> loss
 <li>The data has no labels. The same tokens are used twice: the embedding reads the first \(\Nctx\) of them, and the loss reads the last \(\Nctx\).</li>
 <li>Every map is differentiable in everything it reads, the one-hot tokens included. So \(\boutt{\step}=\grad\Fb{\batcht{\step}}(\paramt{\step})\), and the example receives a signal as well.</li>
 <li>The state is the parameters \(\paramt{\step}\) together with the two running averages.</li>
-<li>The batches are independent draws from \(\trainlaw\), so the expected loss is the training objective, \(\Ht{\step}=\FQ\).</li>
+<li>The batches are independent draws from \(\trainlaw\), so the expected batch objective is the training objective, \(\Ht{\step}=\FQ\).</li>
 </ul>
 </section>
 
@@ -333,7 +333,7 @@ z -> loss
 <section id="reduction">
 <h2>A worked reduction: the two-layer linear network</h2>
 
-<p>This example uses the third part of the framework. It finds the smallest state that describes how a small network evolves, and shows that the answer depends on the sampling.</p>
+<p>This example uses the third part of the framework. It finds the minimal summary that describes how a small network evolves, and shows that the answer depends on the sampling.</p>
 
 <h3>Graph</h3>
 <figure class="dag">
@@ -401,10 +401,10 @@ y -> loss
 \]</div>
 <p>The second moment uses that the mean of \(\bsize\) fair labels has variance \(1/(4\bsize)\).</p>
 
-<h3>The reduced state</h3>
+<h3>The summary</h3>
 <p>The slope is a function of \(\pw\) and the draw. So <a data-ref="eq-factors"></a> is a rule that sends the pair \((\pw,\sqn)\) and the draw to the next pair, and the pair follows it with defect zero. By the [[zerodefect|zero-defect test]] the pair is a [[closed]] summary. It contains the target, so it is [[sufficient]].</p>
 
-<div class="stmt" data-kind="Proposition" id="prop-sgd" data-title="Minimal state under sampling">
+<div class="stmt" data-kind="Proposition" id="prop-sgd" data-title="Minimal summary under sampling">
 <p>In this experiment the pair \((\pw,\sqn)\) is a [[minimal]] sufficient summary.</p>
 </div>
 <details class="proof" open><summary>Proof</summary>
@@ -424,7 +424,7 @@ and since \(\sqn\ge0\) the second moment gives \(\sqn\).</li>
 </details>
 
 <h3>What the example shows</h3>
-<p>Sampling is what makes \(\sqn\) necessary at \(\pw=0\). There the expected slope vanishes. Descent on \(\FQ\) without sampling leaves every such state where it is, so a summary of it need not tell these states apart. With sampled batches the same states move by random amounts whose spread is proportional to \(\sqn\), and a faithful reduced description has to keep \(\sqn\). The minimal state depends on the whole experiment, not on the graph alone.</p>
+<p>Sampling is what makes \(\sqn\) necessary at \(\pw=0\). There the expected slope vanishes. Descent on \(\FQ\) without sampling leaves every such state where it is, so a summary of it need not tell these states apart. With sampled batches the same states move by random amounts whose spread is proportional to \(\sqn\), and a sufficient summary has to keep \(\sqn\). The minimal summary depends on the whole experiment, not on the graph alone.</p>
 </section>
 
 <!--NOTATION-->

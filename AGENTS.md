@@ -51,11 +51,13 @@ notation. Say "a finite directed acyclic graph", "in topological order",
   folded proof. A textbook fact (the states form a Markov chain) is one
   sentence in a remark, without a proof.
 - Text outside an item is at most a short `<p class="remark">` that states
-  one mathematical fact.
+  one mathematical fact, or one line of standing assumptions at the head of a
+  group of items.
+- An item that defines an object with several parts lists the parts, each
+  with its type, in the item itself. Do not define an object by referring to
+  the items that follow it.
 
-The sections on the model and on training are in this form. The section on
-reduced states is still in the earlier form, with definitions written as
-statements. Bring it into this form when it is next worked on.
+All three sections are in this form.
 
 # Design
 
@@ -100,13 +102,17 @@ its value, and the transpose in the backward rule is taken for the entrywise
 inner product. We want signals at the data sources wherever possible: do not
 introduce a kind of value that cannot receive one.
 
-Nodes are differentiable maps. A node may state a replacement for its
-derivative (the rectifier at zero, stop-gradient); that is a clause of the
-definition of the derivative of a node, not extra machinery. So the signals
-are always defined. There is no word for a model whose maps are all differentiable:
-a result states the hypothesis directly ("let every map be differentiable at
-the values it reads"), so a network with rectifiers is covered away from its
-kinks. Blocks are a remark too. A per-example loss is given by
+Nodes are differentiable maps. A model may replace the derivative along an
+edge (the rectifier at zero, stop-gradient); that is a clause of the
+definition of the derivative along an edge, not extra machinery. Say
+"replace", not "state": the state is the state of an experiment. So the
+signals are always defined, and the default experiment steps along the
+signal, whether or not it is a gradient. There is no word for a model whose
+maps are all differentiable. The proposition on backpropagation states the
+hypothesis once ("let every map be differentiable at the values it reads,
+and let no derivative be replaced there"), and a later result refers to it
+at the values in question. So a network with rectifiers is covered away from
+its kinks. Blocks are a remark too. A per-example loss is given by
 the model of one example: the model of a batch is `m` copies that share the
 parameter sources, with the mean of their losses as its loss. The examples draw
 the model of one example. Proofs are folded with `<details class="proof">`.
@@ -127,6 +133,9 @@ both pages.
   `v′` reads the value of `v`. "Parent" and "child" are words defined from it,
   not symbols, and `h_{→v}` is the list of values that arrive at `v`. The
   arrows of the diagrams are these edges.
+- Write an edge as `v → v′`, with the child primed. Reach the parents of `v`
+  only through the subscript `→v`, the set of the parents of `v`, so that no
+  formula needs a letter for a parent.
 - A node without parents is a "source", and a node without children is a
   "sink". Do not say "root" or "leaf": they point in opposite directions in
   graph theory and in automatic differentiation.
@@ -138,6 +147,11 @@ both pages.
 - A calligraphic letter is the space of the values of the quantity written
   with the same letter: `b ∈ ℬ`, `z ∈ 𝒵`, `S_t ∈ 𝒮`, `ε_t ∈ ℰ`. The parameters
   live in `Θ`.
+- An "objective" is a function of the parameters: the batch objective `F_b`,
+  the expected batch objective `H_t` and the training objective `F_Q`. A
+  "loss" is the node `o`, or the per-example loss `ℓ`.
+- The values of a summary are "summary values" in the "summary space". Do not
+  call them reduced states.
 - The build fails if a formula contains a symbol without an entry, or if a
   symbol or a term is declared and never used. Fix the cause; do not bypass
   the check.

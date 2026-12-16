@@ -340,7 +340,8 @@ for (const page of pages) {
   let table = '<section id="notation"><h2>Notation</h2>\n' +
     '<p>Every symbol has one meaning. These are the symbols used on this page. The same entries appear when you hover over a symbol in the text.</p>\n' +
     '<h3>Decorations</h3>\n<table class="notation conventions"><tbody>\n';
-  for (const [mark, meaning] of conventions) {
+  for (const [mark, meaning, only] of conventions) {
+    if (only && !only.includes(page.key)) continue;
     table += `<tr><td>${renderMath(mark, false)}</td><td>${renderMath(meaning, false)}</td></tr>\n`;
   }
   table += '</tbody></table>\n';
