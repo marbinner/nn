@@ -32,7 +32,7 @@
 <ol class="core">
 <li>
 <h3><a href="#model">The model is a graph</a></h3>
-<p>A finite directed acyclic graph whose nodes hold tensors. It has exactly one sink, the loss \(\obj\), which holds a number. Values flow forwards along the edges \(\vertex\edge\vertexp\). Signals flow backwards from the loss to every root.</p>
+<p>A finite directed acyclic graph whose nodes hold tensors. It has exactly one sink, the loss \(\obj\), which holds a number. Values flow forwards along the edges \(\vertex\edge\vertexp\). Signals flow backwards from the loss to every source.</p>
 <div class="eq key">\[
   \val{\vertex}=\fmap{\vertex}\bigl(\valin{\vertex}\bigr),
   \qquad
@@ -41,7 +41,7 @@
 </li>
 <li>
 <h3><a href="#training">Training is a random dynamical system</a></h3>
-<p>An experiment names the parameter roots \(\proots\), which hold the parameters \(\param\). The other roots hold the batch \(\batcht{\step}\). A step maps the state and a fresh random draw to the next state. The default is stochastic gradient descent on the batch objective \(\Fb{\batcht{\step}}\), the value at the loss. In the mean it descends the expected loss \(\Ht{\step}\).</p>
+<p>An experiment names the parameter sources \(\psources\), which hold the parameters \(\param\). The other sources hold the batch \(\batcht{\step}\). A step maps the state and a fresh random draw to the next state. The default is stochastic gradient descent on the batch objective \(\Fb{\batcht{\step}}\), the value at the loss. In the mean it descends the expected loss \(\Ht{\step}\).</p>
 <div class="eq key">\[
   \begin{gathered}
   \state{\step+1}=\stepmap{\step}(\state{\step},\drawt{\step}),
@@ -60,7 +60,7 @@
 </li>
 </ol>
 
-<p>The loss is part of the model, and it reads whatever values it wants. No root is privileged: any roots can hold the parameters. Nothing is assumed about the data. The <a href="examples.html">examples</a> write linear regression, a feed-forward network and a decoder-only transformer in this form, and work through a reduced state.</p>
+<p>The loss is part of the model, and it reads whatever values it wants. No source is privileged: any sources can hold the parameters. Nothing is assumed about the data. The <a href="examples.html">examples</a> write linear regression, a feed-forward network and a decoder-only transformer in this form, and work through a reduced state.</p>
 </section>
 
 
@@ -107,22 +107,26 @@
 <p>If \(\vertexp\edge\vertex\), then \(\vertexp\) is a <dfn>parent</dfn> of \(\vertex\), and \(\vertex\) is a <dfn>child</dfn> of \(\vertexp\).</p>
 </div>
 
-<div class="def" id="def-root" data-title="Root, operation">
+<div class="def" id="def-source" data-title="Source, operation">
 <div class="eq">\[
-  \roots=\{\vertex\in\nodes\ :\ \vertex\text{ has no parent}\}.
+  \sources=\{\vertex\in\nodes\ :\ \vertex\text{ has no parent}\}.
 \]</div>
-<p>A node in \(\roots\) is a <dfn>root</dfn>, and a node in \(\nodes\setminus\roots\) is an <dfn>operation</dfn>.</p>
+<p>A node in \(\sources\) is a <dfn>source</dfn>, and a node in \(\nodes\setminus\sources\) is an <dfn>operation</dfn>.</p>
+</div>
+
+<div class="def" id="def-sink" data-title="Sink">
+<p>A node without children.</p>
 </div>
 
 <div class="def" id="def-model" data-title="Model">
-<p>A graph \((\nodes,{\edge})\) with exactly one node without children, the <dfn>loss</dfn> \(\obj\), a shape for every node, and a map for every operation:</p>
+<p>A graph \((\nodes,{\edge})\) with exactly one sink, the <dfn>loss</dfn> \(\obj\), a shape for every node, and a map for every operation:</p>
 <div class="eq">\[
   \begin{aligned}
   &\shapev{\vertex}\quad(\vertex\in\nodes),
   \qquad
   \shapev{\obj}=(),\\[0.3em]
   &\fmap{\vertex}\colon\prod_{\vertexp\edge\vertex}\tens{\shapev{\vertexp}}\maps\tens{\shapev{\vertex}}
-  \quad(\vertex\in\nodes\setminus\roots).
+  \quad(\vertex\in\nodes\setminus\sources).
   \end{aligned}
 \]</div>
 </div>
@@ -141,12 +145,12 @@
 </div>
 
 <div class="def" id="def-values" data-title="Values">
-<p>Given \(\val{\roots}\in\tens{\shapev{\roots}}\), in [[topological|topological order]]:</p>
+<p>Given \(\val{\sources}\in\tens{\shapev{\sources}}\), in [[topological|topological order]]:</p>
 <div class="eq">\[
   \val{\vertex}=\fmap{\vertex}\bigl(\valin{\vertex}\bigr),
-  \qquad \vertex\in\nodes\setminus\roots.
+  \qquad \vertex\in\nodes\setminus\sources.
 \]</div>
-<p>So every \(\val{\vertex}\) is a function of \(\val{\roots}\), and the value \(\val{\obj}\) at the loss is a number.</p>
+<p>So every \(\val{\vertex}\) is a function of \(\val{\sources}\), and the value \(\val{\obj}\) at the loss is a number.</p>
 </div>
 
 <h3>Derivatives</h3>
@@ -208,29 +212,29 @@
 </div>
 
 <div class="stmt" data-kind="Proposition" id="prop-chain" data-title="Backpropagation">
-<p>Let every \(\fmap{\vertex}\) be differentiable at \(\valin{\vertex}\), with no stated map in use. Then, for \(\val{\obj}\) as a function of \(\val{\roots}\),</p>
+<p>Let every \(\fmap{\vertex}\) be differentiable at \(\valin{\vertex}\), with no stated map in use. Then, for \(\val{\obj}\) as a function of \(\val{\sources}\),</p>
 <div class="eq key">\[
-  \sig{\roots}=\grad\val{\obj}(\val{\roots}).
+  \sig{\sources}=\grad\val{\obj}(\val{\sources}).
 \]</div>
 </div>
 <details class="proof"><summary>Proof</summary>
-<p>Every \(\val{\vertex}\) is differentiable as a function of \(\val{\roots}\), as a composite of differentiable maps. Fix \(\valp{\roots}\in\tens{\shapev{\roots}}\), and let \(\valp{\vertex}=\Der\val{\vertex}(\val{\roots})\,\valp{\roots}\) for every \(\vertex\in\nodes\). At a root this is the given \(\valp{\vertex}\), and at an operation the chain rule gives</p>
+<p>Every \(\val{\vertex}\) is differentiable as a function of \(\val{\sources}\), as a composite of differentiable maps. Fix \(\valp{\sources}\in\tens{\shapev{\sources}}\), and let \(\valp{\vertex}=\Der\val{\vertex}(\val{\sources})\,\valp{\sources}\) for every \(\vertex\in\nodes\). At a source this is the given \(\valp{\vertex}\), and at an operation the chain rule gives</p>
 <div class="eq">\[
   \valp{\vertex}=\sum_{\vertexp\edge\vertex}\dnode{\vertex}{\vertexp}\,\valp{\vertexp}.
 \]</div>
 <p>Take the inner product with \(\sig{\vertex}\), sum over the operations, and collect the terms of each parent:</p>
 <div class="eq">\[
-  \sum_{\vertex\in\nodes\setminus\roots}\ip{\sig{\vertex}}{\valp{\vertex}}
+  \sum_{\vertex\in\nodes\setminus\sources}\ip{\sig{\vertex}}{\valp{\vertex}}
   =\sum_{\vertexp\in\nodes}\Bigl\langle\sum_{\vertex\,:\,\vertexp\edge\vertex}\Bigl(\dnode{\vertex}{\vertexp}\Bigr)^{\transp}\sig{\vertex},\ \valp{\vertexp}\Bigr\rangle
   =\sum_{\vertexp\in\nodes\setminus\{\obj\}}\ip{\sig{\vertexp}}{\valp{\vertexp}}.
 \]</div>
-<p>The last step is <a data-ref="def-signals"></a> for \(\vertexp\ne\obj\), and for \(\vertexp=\obj\) the inner sum is empty, because the loss has no children. The left-hand side is the sum over all nodes without the terms of the roots, and the right-hand side is the same sum without the term of \(\obj\). Hence</p>
+<p>The last step is <a data-ref="def-signals"></a> for \(\vertexp\ne\obj\), and for \(\vertexp=\obj\) the inner sum is empty, because the loss is a sink. The left-hand side is the sum over all nodes without the terms of the sources, and the right-hand side is the same sum without the term of \(\obj\). Hence</p>
 <div class="eq">\[
-  \ip{\sig{\roots}}{\valp{\roots}}=\ip{\sig{\obj}}{\valp{\obj}}=\valp{\obj}=\Der\val{\obj}(\val{\roots})\,\valp{\roots}.
+  \ip{\sig{\sources}}{\valp{\sources}}=\ip{\sig{\obj}}{\valp{\obj}}=\valp{\obj}=\Der\val{\obj}(\val{\sources})\,\valp{\sources}.
 \]</div>
-<p>This holds for every \(\valp{\roots}\), so \(\sig{\roots}=\grad\val{\obj}(\val{\roots})\) by <a data-ref="def-gradient"></a>.</p>
+<p>This holds for every \(\valp{\sources}\), so \(\sig{\sources}=\grad\val{\obj}(\val{\sources})\) by <a data-ref="def-gradient"></a>.</p>
 </details>
-<p class="remark"><strong>Every node.</strong> For an operation \(\vertex\), add a root of shape \(\shapev{\vertex}\) whose value is added to \(\fmap{\vertex}\bigl(\valin{\vertex}\bigr)\). At the value \(0\) of this root, all values and signals are unchanged, and its signal is \(\sig{\vertex}\). So \(\sig{\vertex}\) is the gradient of \(\val{\obj}\) with respect to a perturbation of \(\val{\vertex}\).</p>
+<p class="remark"><strong>Every node.</strong> For an operation \(\vertex\), add a source of shape \(\shapev{\vertex}\) whose value is added to \(\fmap{\vertex}\bigl(\valin{\vertex}\bigr)\). At the value \(0\) of this source, all values and signals are unchanged, and its signal is \(\sig{\vertex}\). So \(\sig{\vertex}\) is the gradient of \(\val{\obj}\) with respect to a perturbation of \(\val{\vertex}\).</p>
 <p class="remark"><strong>Blocks.</strong> Let a set of operations contain a node that is a [[descendant]] of all the others, and let no other node of the set have a child outside the set. Replacing the set by one node with the composite map changes no value outside the set and, where <a data-ref="prop-chain"></a> applies, no signal outside it.</p>
 </section>
 
@@ -240,23 +244,23 @@
 
 <h3>Parameters and batch</h3>
 
-<div class="def" id="def-proots" data-title="Parameter roots">
-<p>The roots that training moves:</p>
+<div class="def" id="def-psources" data-title="Parameter sources">
+<p>The sources that training moves:</p>
 <div class="eq">\[
-  \proots\subseteq\roots.
+  \psources\subseteq\sources.
 \]</div>
-<p>The roots in \(\roots\setminus\proots\) are the <dfn>data roots</dfn>.</p>
+<p>The sources in \(\sources\setminus\psources\) are the <dfn>data sources</dfn>.</p>
 </div>
 
 <div class="def" id="def-param" data-title="Parameters">
 <div class="eq">\[
-  \param=\val{\proots}\in\Pspace=\tens{\shapev{\proots}}.
+  \param=\val{\psources}\in\Pspace=\tens{\shapev{\psources}}.
 \]</div>
 </div>
 
 <div class="def" id="def-batch" data-title="Batch">
 <div class="eq">\[
-  \batch=\val{\roots\setminus\proots}\in\Bspace=\tens{\shapev{\roots\setminus\proots}}.
+  \batch=\val{\sources\setminus\psources}\in\Bspace=\tens{\shapev{\sources\setminus\psources}}.
 \]</div>
 </div>
 
@@ -265,7 +269,7 @@
   \Fb{\batch}\colon\Pspace\maps\reals,
   \qquad
   \Fb{\batch}(\param)=\val{\obj}
-  \quad\text{for}\quad\val{\roots}=(\param,\batch).
+  \quad\text{for}\quad\val{\sources}=(\param,\batch).
 \]</div>
 </div>
 
@@ -273,8 +277,8 @@
 <div class="eq">\[
   \bout\colon\Pspace\times\Bspace\maps\Pspace,
   \qquad
-  \bout(\param,\batch)=\sig{\proots}
-  \quad\text{for}\quad\val{\roots}=(\param,\batch).
+  \bout(\param,\batch)=\sig{\psources}
+  \quad\text{for}\quad\val{\sources}=(\param,\batch).
 \]</div>
 <p>Under the hypothesis of <a data-ref="prop-chain"></a>, \(\bout(\param,\batch)=\grad\Fb{\batch}(\param)\).</p>
 </div>
@@ -284,7 +288,7 @@
 <p>Random elements take values in [[borel|standard Borel spaces]], all maps are measurable, and expectations are finite wherever they are written.</p>
 
 <div class="def" id="def-experiment" data-title="Experiment">
-<p>A model with parameter roots \(\proots\), together with an initial state and draws (<a data-ref="def-draws"></a>), step maps (<a data-ref="def-step"></a>), and the parameters and the batch of every step (<a data-ref="def-stepparam"></a> and <a data-ref="def-stepbatch"></a>).</p>
+<p>A model with parameter sources \(\psources\), together with an initial state and draws (<a data-ref="def-draws"></a>), step maps (<a data-ref="def-step"></a>), and the parameters and the batch of every step (<a data-ref="def-stepparam"></a> and <a data-ref="def-stepbatch"></a>).</p>
 </div>
 
 <div class="def" id="def-draws" data-title="Initial state, draws">
@@ -341,7 +345,7 @@
 <h3>Per-example loss</h3>
 
 <div class="def" id="def-examples" data-title="Examples">
-<p>Let the data roots form \(\bsize\) groups of the same shapes. A batch is then a list of \(\bsize\) <dfn>examples</dfn> \(\exm\in\Zspace\):</p>
+<p>Let the data sources form \(\bsize\) groups of the same shapes. A batch is then a list of \(\bsize\) <dfn>examples</dfn> \(\exm\in\Zspace\):</p>
 <div class="eq">\[
   \Bspace=\Zspace^{\bsize}.
 \]</div>
@@ -365,7 +369,7 @@
   \qquad \param\in\Pspace.
 \]</div>
 </div>
-<p class="remark">A model whose batch is one example, \(\Bspace=\Zspace\), with the batch objective \(\loss(\param;\exm)\), gives the per-example loss \(\loss\) for every \(\bsize\): take \(\bsize\) copies that share the parameter roots, and one more node, the loss, that holds the mean of theirs.</p>
+<p class="remark">A model whose batch is one example, \(\Bspace=\Zspace\), with the batch objective \(\loss(\param;\exm)\), gives the per-example loss \(\loss\) for every \(\bsize\): take \(\bsize\) copies that share the parameter sources, and one more node, the loss, that holds the mean of theirs.</p>
 
 <h3>Stochastic gradient descent</h3>
 

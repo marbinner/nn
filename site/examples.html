@@ -3,8 +3,8 @@
   notation.mjs. A reference to the framework page is written
   <a data-ref="index#id"></a>.
 
-  Every example has the same shape: a graph (a diagram, then the data roots,
-  the parameter roots, the operations, and the loss with the values it reads),
+  Every example has the same shape: a graph (a diagram, then the data sources,
+  the parameter sources, the operations, and the loss with the values it reads),
   then training, then a few remarks in the terms of the framework.
 
   <figure class="dag"> describes the diagram of a graph, one item per line:
@@ -21,7 +21,7 @@
 <section id="overview" data-nonum>
 <h2>The examples at a glance</h2>
 
-<p>The first three examples write standard models as experiments (<a data-ref="index#def-experiment"></a>). Each one is a model with parameter roots, an initial state, and a rule that draws a batch and takes a step. The loss is part of the model: it is the only node that no other node reads. No node is the output of a model, and the data need not come with labels. Each loss names what it reads: values of the graph, and parts of the training example. All of them use a [[perexample|per-example loss]] (<a data-ref="index#def-perexample"></a>). So each model is given for one training example \(\exm\), and its loss has the value \(\loss(\param;\exm)\). The model of a batch consists of \(\bsize\) copies that share the parameters, and its loss is the mean of theirs. The <a href="#reduction">fourth</a> section works through a reduced state.</p>
+<p>The first three examples write standard models as experiments (<a data-ref="index#def-experiment"></a>). Each one is a model with parameter sources, an initial state, and a rule that draws a batch and takes a step. The loss is part of the model: it is its only [[sink]], the node that no other node reads. No node is the output of a model, and the data need not come with labels. Each loss names what it reads: values of the graph, and parts of the training example. All of them use a [[perexample|per-example loss]] (<a data-ref="index#def-perexample"></a>). So each model is given for one training example \(\exm\), and its loss has the value \(\loss(\param;\exm)\). The model of a batch consists of \(\bsize\) copies that share the parameters, and its loss is the mean of theirs. The <a href="#reduction">fourth</a> section works through a reduced state.</p>
 
 <div class="scroll">
 <table class="compare">
@@ -71,7 +71,7 @@
 
 <p><strong>Conventions.</strong> Every value is a [[tensor]]. Vectors are columns, and a class or a token is a [[onehot|one-hot vector]]. A size is written with the letter N and a label, as in \(\Nin\). A weight matrix is written with the letter W. Bias terms are omitted throughout: a bias is recovered by appending a coordinate that is always \(1\) to the input of a layer.</p>
 
-<p><strong>Diagrams.</strong> Every example draws its graph in the same way, for one training example. Values flow downwards. A rounded node is a [[root]]: data on the right and at the top, parameters on the left. A box is an operation, and the box with the heavy border is the loss. An arrow is an edge \(\vertex\edge\vertexp\) of the graph: it runs from a parent to a child, that is, from a value to a node that reads it. Signals travel back along the same arrows. A dashed frame stands for a chain of copies, one for each value of the index. The first copy reads what enters the frame, each later copy reads the one before it, and what leaves the frame comes from the last.</p>
+<p><strong>Diagrams.</strong> Every example draws its graph in the same way, for one training example. Values flow downwards. A rounded node is a [[source]]: data on the right and at the top, parameters on the left. A box is an operation, and the box with the heavy border is the loss. An arrow is an edge \(\vertex\edge\vertexp\) of the graph: it runs from a parent to a child, that is, from a value to a node that reads it. Signals travel back along the same arrows. A dashed frame stands for a chain of copies, one for each value of the index. The first copy reads what enters the frame, each later copy reads the one before it, and what leaves the frame comes from the last.</p>
 </section>
 
 
@@ -93,9 +93,9 @@ ip -> loss
 y -> loss
 </figure>
 <dl class="spec">
-<dt>Data roots</dt>
+<dt>Data sources</dt>
 <dd>The training example \(\exm=(\inp,\lab)\): an input \(\inp\), a vector with \(\Nin\) coordinates, and a label \(\lab\), a number.</dd>
-<dt>Parameter roots</dt>
+<dt>Parameter sources</dt>
 <dd>The parameters \(\param\), a vector with \(\Nin\) coordinates.</dd>
 <dt>Operations</dt>
 <dd>One node, the inner product \(\param^{\transp}\inp\). It reads the input and the parameters.</dd>
@@ -123,7 +123,7 @@ y -> loss
 <h3>In the terms of the framework</h3>
 <ul>
 <li>Every map is differentiable, and the state is \(\state{\step}=\paramt{\step}\).</li>
-<li>A backward pass leaves a signal at every root. With the error \(\param^{\transp}\inp-\lab\), it is the error times \(\inp\) at the parameters, the error times \(\param\) at the input, and minus the error at the label.</li>
+<li>A backward pass leaves a signal at every source. With the error \(\param^{\transp}\inp-\lab\), it is the error times \(\inp\) at the parameters, the error times \(\param\) at the input, and minus the error at the label.</li>
 <li>The batches are independent draws from \(\trainlaw\), so the expected loss is the training objective, \(\Ht{\step}=\FQ\) (<a data-ref="index#prop-descent"></a>).</li>
 <li>A loss may read more than one operation and the label. Ridge regression adds a multiple of the squared length of \(\param\) to the loss. The loss then reads the parameters as well, and nothing else changes.</li>
 </ul>
@@ -149,9 +149,9 @@ h -> loss
 y -> loss
 </figure>
 <dl class="spec">
-<dt>Data roots</dt>
+<dt>Data sources</dt>
 <dd>The training example \(\exm=(\inp,\lab)\): an input \(\inp\), a vector with \(\Nin\) coordinates, and a label \(\lab\), the one-hot vector of one of \(\Nclass\) classes.</dd>
-<dt>Parameter roots</dt>
+<dt>Parameter sources</dt>
 <dd>One weight matrix per layer: \(\param=(\Wl{1},\Wl{2},\ldots,\Wl{\Nlayer})\).</dd>
 <dt>Operations</dt>
 <dd>\(\Nlayer\) layers, indexed by \(\layer\). Layer \(\layer\) reads the previous layer and its weight matrix \(\Wl{\layer}\), and its value is \(\val{\layer}\).</dd>
@@ -232,9 +232,9 @@ hun -> loss
 z -> loss
 </figure>
 <dl class="spec">
-<dt>Data roots</dt>
+<dt>Data sources</dt>
 <dd>The training example \(\exm=(\exmp{1},\ldots,\exmp{\Nctx+1})\), a window of \(\Nctx+1\) consecutive tokens of a text. Each token \(\exmp{\pos}\) is a one-hot vector with \(\Nvocab\) coordinates. There are no labels.</dd>
-<dt>Parameter roots</dt>
+<dt>Parameter sources</dt>
 <dd>The parameters \(\param\), which are the weight matrices listed below.</dd>
 <dt>Operations</dt>
 <dd>The embedding, which reads the first \(\Nctx\) tokens, two sublayers in each of \(\Nlayer\) blocks, and the unembedding.</dd>
@@ -352,9 +352,9 @@ h2 -> loss
 y -> loss
 </figure>
 <dl class="spec">
-<dt>Data roots</dt>
+<dt>Data sources</dt>
 <dd>The training example \(\exm=(\inp,\lab)\): an input \(\inp\) and a label \(\lab\), two numbers.</dd>
-<dt>Parameter roots</dt>
+<dt>Parameter sources</dt>
 <dd>The parameters \(\param=(\fu,\fa)\): the first-layer weights \(\fu\) and the output weights \(\fa\), two vectors of the same dimension.</dd>
 <dt>Operations</dt>
 <dd>Two layers. The first has the value \(\fu\,\inp\), and the second the value \(\fa^{\transp}(\fu\,\inp)\).</dd>

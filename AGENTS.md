@@ -70,21 +70,21 @@ Keep the framework super clean. It has three parts and nothing else:
 
 The loss is part of the model. The graph has exactly one sink, the loss `o`,
 and it holds a number. So a model is one real-valued function of the values
-at its roots, every node has a path to the loss, and the signals need no
+at its sources, every node has a path to the loss, and the signals need no
 choice of an objective. The loss reads whatever values of the graph it wants.
 No other node is privileged: there is no symbol for a prediction or an
 output, and each example states which values its loss reads. Nothing is lost
 by this, because a node of empty shape together with its ancestors is again a
 model.
 
-No root is privileged either. The model has roots and nothing more: the
-division into parameter roots and data roots is not part of the graph. An
-experiment names the parameter roots (the roots that training moves), and the
-other roots carry the batch. So the section on the model never speaks of data
+No source is privileged either. The model has sources and nothing more: the
+division into parameter sources and data sources is not part of the graph. An
+experiment names the parameter sources (the sources that training moves), and
+the other sources carry the batch. So the section on the model never speaks of data
 or of parameters, and the same graph serves when the input is what is trained.
 
 Nothing is assumed about the data. A step supplies a batch `b` of any form to
-the roots, and the batch objective `F_b(θ)` is the value of the loss node. The
+the sources, and the batch objective `F_b(θ)` is the value of the loss node. The
 loss decides which parts of the data it reads. A per-example loss (a batch
 that is a list of examples `z` drawn from `Q`, with the loss the mean of
 `ℓ(θ; z)`) is the usual case and part of the default experiment, not an
@@ -95,9 +95,9 @@ on the framework page.
 Every value is a tensor of real numbers: an array with a fixed shape, where a
 single number has order zero. There are no tuples and no discrete values.
 Several things are several nodes, and a token or a class is a one-hot vector.
-So every node, the data roots included, receives a signal with the shape of
+So every node, the data sources included, receives a signal with the shape of
 its value, and the transpose in the backward rule is taken for the entrywise
-inner product. We want signals at the data roots wherever possible: do not
+inner product. We want signals at the data sources wherever possible: do not
 introduce a kind of value that cannot receive one.
 
 Nodes are differentiable maps. A node may state a replacement for its
@@ -108,7 +108,7 @@ a result states the hypothesis directly ("let every map be differentiable at
 the values it reads"), so a network with rectifiers is covered away from its
 kinks. Blocks are a remark too. A per-example loss is given by
 the model of one example: the model of a batch is `m` copies that share the
-parameter roots, with the mean of their losses as its loss. The examples draw
+parameter sources, with the mean of their losses as its loss. The examples draw
 the model of one example. Proofs are folded with `<details class="proof">`.
 Before adding a concept, a symbol or a section, check that a result on the
 page needs it.
@@ -127,11 +127,14 @@ both pages.
   `v′` reads the value of `v`. "Parent" and "child" are words defined from it,
   not symbols, and `h_{→v}` is the list of values that arrive at `v`. The
   arrows of the diagrams are these edges.
+- A node without parents is a "source", and a node without children is a
+  "sink". Do not say "root" or "leaf": they point in opposite directions in
+  graph theory and in automatic differentiation.
 - The short arrow `→` is only ever an edge. The type of a map is written with
   the long arrow, `f : X ⟶ Y` (the macro `\maps`).
 - A set of nodes as a subscript forms a family: `h_U = (h_v)_{v ∈ U}`, in the
-  product space `ℝ^{n_U}`. The roots are `I`, the parameter roots `P ⊆ I`, and
-  so `θ = h_P` and `b = h_{I∖P}`. The loss is the node `o`.
+  product space `ℝ^{n_U}`. The sources are `I` and the parameter sources
+  `P ⊆ I`, so `θ = h_P` and `b = h_{I∖P}`. The loss is the node `o`.
 - A calligraphic letter is the space of the values of the quantity written
   with the same letter: `b ∈ ℬ`, `z ∈ 𝒵`, `S_t ∈ 𝒮`, `ε_t ∈ ℰ`. The parameters
   live in `Θ`.
@@ -147,7 +150,7 @@ In the examples, vectors are columns, sizes are the letter N with a label,
 weight matrices are the letter W, and bias terms are omitted.
 
 Every example has the same shape: its graph (a diagram, then
-`<dl class="spec">` with the data roots, the parameter roots, the operations,
+`<dl class="spec">` with the data sources, the parameter sources, the operations,
 and the loss with the values it reads), then training, then remarks in the
 terms of the framework.
 

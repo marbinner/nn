@@ -348,7 +348,7 @@ table { border-collapse: collapse; width: 100%; }
   .dag-canvas { zoom: .78; }
 }
 
-/* the graph of an example: its roots, its operations and what the loss reads */
+/* the graph of an example: its sources, its operations and what the loss reads */
 .spec {
   display: grid;
   grid-template-columns: max-content 1fr;
