@@ -1,0 +1,422 @@
+<!--
+  The examples. Same rules as content.html: math uses only the macros of
+  notation.mjs. A reference to the framework page is written
+  <a data-ref="index#id"></a>.
+
+  Every example has the same shape: a graph (a diagram, then the roots, the
+  operations, and the loss node with the values it reads), then training, then
+  a few remarks in the terms of the framework.
+
+  <figure class="dag"> describes the diagram of a graph, one item per line:
+    id kind lane row  caption  tex     a node; kind is data, param, op or loss,
+                                       lane is left (parameters), mid (the chain
+                                       of operations, read downwards) or right
+                                       (data read further down); two or more
+                                       spaces separate the caption from the tex,
+                                       and ";;" in the tex starts a second line
+    a -> b                             an edge: the node b reads the node a
+    frame r1 r2  text                  a dashed frame around rows r1 to r2
+-->
+
+<section id="overview" data-nonum>
+<h2>The examples at a glance</h2>
+
+<p>The first three examples write standard models as experiments (<a data-ref="index#def-experiment"></a>). Each one is a model with a loss, an initial state, and a rule that draws a batch and takes a step. No node is the output of a model, and the data need not come with labels. Each loss names what it reads: values of the graph, and parts of the training example. All of them use a [[perexample|per-example loss]] (<a data-ref="index#def-perexample"></a>). So each model is given for one training example \(\exm\), with a loss that holds \(\loss(\param;\exm)\). The model of a batch consists of \(\bsize\) copies that share the parameters, and its loss holds the mean of theirs. The <a href="#reduction">fourth</a> section works through a reduced state.</p>
+
+<div class="scroll">
+<table class="compare">
+<thead>
+<tr><th></th><th><a href="#regression">Linear regression</a></th><th><a href="#mlp">Feed-forward network</a></th><th><a href="#transformer">Transformer</a></th></tr>
+</thead>
+<tbody>
+<tr><td>Data</td>
+  <td>Inputs with labels</td>
+  <td>Inputs with labels</td>
+  <td>Windows of text, without labels</td></tr>
+<tr><td>Operations</td>
+  <td>One inner product</td>
+  <td>\(\Nlayer\) layers with rectifiers</td>
+  <td>An embedding, \(\Nlayer\) blocks of attention and MLP sublayers, an unembedding</td></tr>
+<tr><td>The loss reads</td>
+  <td>The inner product and the label</td>
+  <td>The last layer and the label</td>
+  <td>The unembedding and the tokens of the window</td></tr>
+<tr><td>The loss is</td>
+  <td>The squared loss</td>
+  <td>The cross-entropy</td>
+  <td>The mean cross-entropy of the next token</td></tr>
+<tr><td>[[exact|Exact]]</td>
+  <td>Yes</td>
+  <td>Except at the kink of a rectifier</td>
+  <td>Yes</td></tr>
+<tr><td>Batches</td>
+  <td>[[iid|Independent]] draws from a dataset</td>
+  <td>A dataset, reshuffled every epoch</td>
+  <td>[[iid|Independent]] draws from a corpus</td></tr>
+<tr><td>Training rule</td>
+  <td>Gradient step</td>
+  <td>Gradient step</td>
+  <td>AdamW with a step-size schedule</td></tr>
+<tr><td>Initial state</td>
+  <td>Zero</td>
+  <td>Independent normal weights</td>
+  <td>Independent normal weights</td></tr>
+<tr><td>State</td>
+  <td>The parameters</td>
+  <td>The parameters and the unused examples</td>
+  <td>The parameters and two running averages</td></tr>
+</tbody>
+</table>
+</div>
+
+<p><strong>Conventions.</strong> Every value is a [[tensor]]. Vectors are columns, and a class or a token is a [[onehot|one-hot vector]]. A size is written with the letter N and a label, as in \(\Nin\). A weight matrix is written with the letter W. Bias terms are omitted throughout: a bias is recovered by appending a coordinate that is always \(1\) to the input of a layer.</p>
+
+<p><strong>Diagrams.</strong> Every example draws its graph in the same way, for one training example. Values flow downwards. A rounded node is a root: data on the right and at the top, parameters on the left. A box is an operation, and the box with the heavy border is the loss. An arrow is an edge \(\vertex\edge\vertexp\) of the graph: it runs from a parent to a child, that is, from a value to a node that reads it. Signals travel back along the same arrows. A dashed frame stands for a chain of copies, one for each value of the index. The first copy reads what enters the frame, each later copy reads the one before it, and what leaves the frame comes from the last.</p>
+</section>
+
+
+<section id="regression">
+<h2>Linear regression</h2>
+
+<p>The simplest experiment: one inner product, the squared loss and a gradient step. It is the [[default|default experiment]] of the framework.</p>
+
+<h3>Graph</h3>
+<figure class="dag">
+x      data   mid   0   input           \inp
+theta  param  left  1   parameters      \param
+ip     op     mid   1   inner product   \param^{\transp}\inp
+loss   loss   mid   2   loss            \loss
+y      data   right 2   label           \lab
+x -> ip
+theta -> ip
+ip -> loss
+y -> loss
+</figure>
+<dl class="spec">
+<dt>Roots</dt>
+<dd>The training example \(\exm=(\inp,\lab)\): an input \(\inp\), a vector with \(\Nin\) coordinates, and a label \(\lab\), a number. The parameters \(\param\), a vector with \(\Nin\) coordinates.</dd>
+<dt>Operations</dt>
+<dd>One node, the inner product \(\param^{\transp}\inp\). It reads the input and the parameters.</dd>
+<dt>Loss</dt>
+<dd>It reads the inner product and the label.</dd>
+</dl>
+<p>The loss is the squared loss:</p>
+<div class="eq key" id="eq-squared">\[
+  \loss(\param;\exm)=\tfrac12\bigl(\param^{\transp}\inp-\lab\bigr)^2.
+\]</div>
+
+<h3>Training</h3>
+<p>The examples come from a dataset, and the training law \(\trainlaw\) gives each of them the same probability. Each batch consists of \(\bsize\) independent draws from the dataset. The batch objective and its gradient are</p>
+<div class="eq" id="eq-linear-grad">\[
+  \begin{gathered}
+  \Fb{\batch}(\param)=\frac{1}{2\bsize}\sum_{(\inp,\lab)\in\batch}\bigl(\param^{\transp}\inp-\lab\bigr)^2,\\[0.6em]
+  \grad\Fb{\batch}(\param)=\frac{1}{\bsize}\sum_{(\inp,\lab)\in\batch}\bigl(\param^{\transp}\inp-\lab\bigr)\,\inp.
+  \end{gathered}
+\]</div>
+<p>Training starts at \(\paramt{0}=0\) and takes gradient steps with step size \(\lr\):</p>
+<div class="eq key" id="eq-linear-step">\[
+  \paramt{\step+1}=\paramt{\step}-\frac{\lr}{\bsize}\sum_{(\inp,\lab)\in\batcht{\step}}\bigl(\paramtT{\step}\inp-\lab\bigr)\,\inp.
+\]</div>
+
+<h3>In the terms of the framework</h3>
+<ul>
+<li>The model is [[exact]], and the state is \(\state{\step}=\paramt{\step}\).</li>
+<li>A backward pass leaves a signal at every root. With the error \(\param^{\transp}\inp-\lab\), it is the error times \(\inp\) at the parameters, the error times \(\param\) at the input, and minus the error at the label.</li>
+<li>The batches are independent draws from \(\trainlaw\), so the expected loss is the training objective, \(\Ht{\step}=\FQ\) (<a data-ref="index#lem-descent"></a>).</li>
+<li>A loss may read more than one operation and the label. Ridge regression adds a multiple of the squared length of \(\param\) to the loss. The loss then reads the parameters as well, and nothing else changes.</li>
+</ul>
+</section>
+
+
+<section id="mlp">
+<h2>A feed-forward network</h2>
+
+<p>A multilayer perceptron for classification, trained by stochastic gradient descent on batches that are reshuffled every epoch.</p>
+
+<h3>Graph</h3>
+<figure class="dag">
+x      data   mid   0   input             \inp
+w      param  left  1   weights           \Wl{\layer}
+h      op     mid   1   layer \(\layer\)  \val{\layer}
+loss   loss   mid   2   loss              \loss
+y      data   right 2   label             \lab
+frame 1 1  for \(\layer=1,\ldots,\Nlayer\)
+x -> h
+w -> h
+h -> loss
+y -> loss
+</figure>
+<dl class="spec">
+<dt>Roots</dt>
+<dd>The training example \(\exm=(\inp,\lab)\): an input \(\inp\), a vector with \(\Nin\) coordinates, and a label \(\lab\), the one-hot vector of one of \(\Nclass\) classes. The parameters, one weight matrix per layer: \(\param=(\Wl{1},\Wl{2},\ldots,\Wl{\Nlayer})\).</dd>
+<dt>Operations</dt>
+<dd>\(\Nlayer\) layers, indexed by \(\layer\). Layer \(\layer\) reads the previous layer and its weight matrix \(\Wl{\layer}\), and its value is \(\val{\layer}\).</dd>
+<dt>Loss</dt>
+<dd>It reads the last layer \(\val{\Nlayer}\) and the label.</dd>
+</dl>
+
+<p>The hidden layers have \(\Nwidth\) coordinates each. So \(\Wl{1}\) has \(\Nwidth\) rows and \(\Nin\) columns, the last matrix \(\Wl{\Nlayer}\) has \(\Nclass\) rows and \(\Nwidth\) columns, and every matrix in between is square of size \(\Nwidth\). With \(\val{0}=\inp\) for the input, a hidden layer multiplies by its weight matrix and applies the rectifier. The last layer only multiplies:</p>
+<div class="eq key" id="eq-mlp">\[
+  \begin{gathered}
+  \val{\layer}=\relu\bigl(\Wl{\layer}\,\val{\layer-1}\bigr)\qquad\text{for }1\le\layer&lt;\Nlayer,\\[0.5em]
+  \val{\Nlayer}=\Wl{\Nlayer}\,\val{\Nlayer-1}.
+  \end{gathered}
+\]</div>
+<p>The rectifier \(\relu\) acts on each coordinate separately. It keeps a positive number and replaces a negative number by zero. Its derivative is \(1\) where it keeps and \(0\) where it drops. At zero it has no derivative, and it states \(0\). So the model is [[exact]] wherever no coordinate of \(\Wl{\layer}\,\val{\layer-1}\) is exactly zero in a hidden layer.</p>
+
+<p>The loss is the cross-entropy. It turns the value of the last layer into one probability per class and reads off the probability of the label:</p>
+<div class="eq key" id="eq-ce">\[
+  \loss(\param;\exm)=-\lab^{\transp}\nlog\softmax\bigl(\val{\Nlayer}\bigr).
+\]</div>
+<p>Here \(\softmax\) exponentiates each coordinate and divides by the sum of the exponentials, and the logarithm is taken coordinate by coordinate. The inner product with the one-hot label picks out the coordinate of its class.</p>
+
+<h3>Signals</h3>
+<p>Take one example, with its loss as the objective, and write \(\sig{\layer}\) for the signal at layer \(\layer\). At the last layer it is the gradient of the loss with respect to \(\val{\Nlayer}\), the probabilities minus the label: \(\sig{\Nlayer}=\softmax(\val{\Nlayer})-\lab\).</p>
+<p>Let \(\keep{\layer}\) be the derivative of the rectifier in layer \(\layer\): the diagonal matrix with a one for each coordinate that is kept and a zero for the others. The last layer has no rectifier, so \(\keep{\Nlayer}\) is the identity. The backward rule <a data-ref="index#eq-back"></a> then gives, layer by layer,</p>
+<div class="eq key" id="eq-mlp-back">\[
+  \sig{\layer-1}=\WlT{\layer}\,\keep{\layer}\,\sig{\layer},
+  \qquad
+  \sig{\Wl{\layer}}=\keep{\layer}\,\sig{\layer}\,\valT{\layer-1}.
+\]</div>
+<p>The first formula carries the signal to the previous layer. For \(\layer=1\) it gives \(\sig{0}\), the signal at the input \(\inp\). The label receives a signal too, \(-\nlog\softmax(\val{\Nlayer})\). The second formula is the signal at the weight matrix \(\Wl{\layer}\). Averaged over the examples of the batch, these are the signal \(\boutt{\step}\) at the parameters.</p>
+
+<h3>Training</h3>
+<p>The examples come from a dataset, and the training law \(\trainlaw\) gives each of them the same probability. The batches are reshuffled. Training is divided into epochs, and each epoch uses every example exactly once: a batch consists of \(\bsize\) examples drawn at random, without repeats, from those not yet used in the current epoch. When none are left, a new epoch starts.</p>
+<p>Every entry of every weight matrix starts as an independent draw from a normal law with mean zero. The variance is \(2\) divided by the number of columns of the matrix. Each step is a gradient step with step size \(\lr\),</p>
+<div class="eq" id="eq-mlp-step">\[
+  \paramt{\step+1}=\paramt{\step}-\lr\,\boutt{\step}.
+\]</div>
+
+<h3>In the terms of the framework</h3>
+<ul>
+<li>The state is the parameters \(\paramt{\step}\) together with the set of examples not yet used in the epoch.</li>
+<li>With batch normalization the layers would read the whole batch. The graph is then the graph of a batch, and there is no per-example loss. The batch objective is still the value of the loss node.</li>
+<li>The batches are not independent draws, because a batch depends on which examples are left. Given the past, every unused example is equally likely to be in the next batch. So the expected loss \(\Ht{\step}\) is the mean loss over the unused examples. It equals the training objective \(\FQ\) only at the start of an epoch.</li>
+</ul>
+</section>
+
+
+<section id="transformer">
+<h2>A decoder-only transformer</h2>
+
+<p>A language model in the style of GPT-2. Tokens and positions are embedded as vectors. Blocks of self-attention and MLP sublayers then add to these vectors, and the final vectors are turned into scores for the next token. It is trained with AdamW.</p>
+
+<p><strong>Simplifications.</strong> Bias terms are omitted, the normalization has no learnable gain or shift, and there is no dropout.</p>
+
+<h3>Graph</h3>
+<figure class="dag">
+z      data   mid   0   example             \exm
+wemb   param  left  1   weights             \Wtok,\ \Wpos
+hemb   op     mid   1   embedding           \hemb
+watt   param  left  2   weights, all \(\head\)   \WQ{\layer}{\head},\ \WK{\layer}{\head} ;; \WV{\layer}{\head},\ \WO{\layer}{\head}
+hatt   op     mid   2   attention sublayer  \hatt{\layer}
+wmlp   param  left  3   weights             \Win{\layer},\ \Wout{\layer}
+hmlp   op     mid   3   MLP sublayer        \hmlp{\layer}
+wun    param  left  4   weights             \Wun
+hun    op     mid   4   unembedding         \hun
+loss   loss   mid   5   loss                \loss
+frame 2 3  for \(\layer=1,\ldots,\Nlayer\)
+z -> hemb
+wemb -> hemb
+hemb -> hatt
+watt -> hatt
+hatt -> hmlp
+wmlp -> hmlp
+hmlp -> hun
+wun -> hun
+hun -> loss
+z -> loss
+</figure>
+<dl class="spec">
+<dt>Roots</dt>
+<dd>The training example \(\exm=(\exmp{1},\ldots,\exmp{\Nctx+1})\), a window of \(\Nctx+1\) consecutive tokens of a text. Each token \(\exmp{\pos}\) is a one-hot vector with \(\Nvocab\) coordinates. There are no labels. The parameters \(\param\), which are the weight matrices listed below.</dd>
+<dt>Operations</dt>
+<dd>The embedding, which reads the first \(\Nctx\) tokens, two sublayers in each of \(\Nlayer\) blocks, and the unembedding.</dd>
+<dt>Loss</dt>
+<dd>It reads the unembedding \(\hun\) and the last \(\Nctx\) tokens: for each position, the token that follows it.</dd>
+</dl>
+
+<p>The vocabulary has \(\Nvocab\) tokens, numbered from \(1\) to \(\Nvocab\). The model reads the positions \(\pos=1,\ldots,\Nctx\), and blocks are indexed by \(\layer\). Vectors have \(\Nwidth\) coordinates. Each block has \(\Nhead\) attention heads, indexed by \(\head\), where \(\Nhead\) divides \(\Nwidth\). Every value on the way is a list of \(\Nctx\) vectors, one per position. For such a value \(\valg\), the vector at position \(\pos\) is written \(\valg\at{\pos}\).</p>
+
+<p><strong>Embedding.</strong> The token embedding \(\Wtok\) has one column per token and the position embedding \(\Wpos\) has one column per position. Multiplying \(\Wtok\) by the one-hot vector of a token selects the column of that token. The embedding adds it to the column of the position:</p>
+<div class="eq" id="eq-embed">\[
+  \hemb\at{\pos}=\Wtok\,\exmp{\pos}+\Wpos\at{\pos}.
+\]</div>
+
+<p><strong>Normalization.</strong> For a vector, \(\LN\) subtracts the mean of its coordinates and then divides by their standard deviation. A small positive constant is added under the square root, so the division is always defined. For a list of vectors it acts on each position separately.</p>
+
+<p><strong>Blocks.</strong> Block \(\layer\) has two sublayers. Each one reads a normalized copy of its input and adds its result to that input. With \(\hmlp{0}=\hemb\), for \(\layer=1,\ldots,\Nlayer\),</p>
+<div class="eq key" id="eq-block">\[
+  \begin{gathered}
+  \hatt{\layer}=\hmlp{\layer-1}+\Attn{\layer}\bigl(\LN(\hmlp{\layer-1})\bigr),\\[0.5em]
+  \hmlp{\layer}=\hatt{\layer}+\MLPsub{\layer}\bigl(\LN(\hatt{\layer})\bigr).
+  \end{gathered}
+\]</div>
+
+<p><strong>Attention sublayer.</strong> Head \(\head\) of block \(\layer\) has four weight matrices, \(\WQ{\layer}{\head}\), \(\WK{\layer}{\head}\), \(\WV{\layer}{\head}\) and \(\WO{\layer}{\head}\). For a value \(\valg\) it first computes attention weights from each position \(\pos\) to the positions \(\posp\le\pos\):</p>
+<div class="eq" id="eq-attw">\[
+  \attw{\layer}{\head}(\valg)\at{\pos,\posp}
+  =\softmaxover{\posp\le\pos}\
+  \frac{\bigl(\WQ{\layer}{\head}\,\valg\at{\pos}\bigr)^{\transp}\bigl(\WK{\layer}{\head}\,\valg\at{\posp}\bigr)}{\sqrt{\Nwidth/\Nhead}}.
+\]</div>
+<p>The softmax runs over the positions \(\posp\le\pos\), so the weights of position \(\pos\) are positive and sum to one. Later positions get no weight. This is the causal mask: a position cannot read what comes after it. The sublayer then adds up the contributions of the visible positions, over all heads:</p>
+<div class="eq" id="eq-attn">\[
+  \Attn{\layer}(\valg)\at{\pos}
+  =\sum_{\head=1}^{\Nhead}\ \sum_{\posp\le\pos}
+  \attw{\layer}{\head}(\valg)\at{\pos,\posp}\ \WO{\layer}{\head}\,\WV{\layer}{\head}\,\valg\at{\posp}.
+\]</div>
+
+<p><strong>MLP sublayer.</strong> It acts on the vector at each position separately, with two weight matrices and the activation \(\gelu\), a smooth version of the rectifier:</p>
+<div class="eq" id="eq-mlpsub">\[
+  \MLPsub{\layer}(\valg)\at{\pos}=\Wout{\layer}\,\gelu\bigl(\Win{\layer}\,\valg\at{\pos}\bigr).
+\]</div>
+
+<p><strong>Unembedding.</strong> After the last block the vectors are normalized once more and multiplied by the unembedding matrix \(\Wun\), which has one row per token:</p>
+<div class="eq key" id="eq-unembed">\[
+  \hun\at{\pos}=\Wun\,\LN\bigl(\hmlp{\Nlayer}\bigr)\at{\pos}.
+\]</div>
+<p>So \(\hun\at{\pos}\) has one number per token. It scores each candidate for the token that follows position \(\pos\).</p>
+
+<p><strong>Loss.</strong> The loss is the cross-entropy of the next token, averaged over the positions. At position \(\pos\) it reads the token \(\exmp{\pos+1}\) from the example itself, and the inner product with this one-hot vector picks out the logarithm of the probability of that token:</p>
+<div class="eq key" id="eq-lm-loss">\[
+  \loss(\param;\exm)
+  =-\frac{1}{\Nctx}\sum_{\pos=1}^{\Nctx}\exmpT{\pos+1}\,\nlog\softmax\bigl(\hun\at{\pos}\bigr).
+\]</div>
+
+<p><strong>Parameters.</strong> The parameters \(\param\) are all the weight matrices.</p>
+<div class="scroll">
+<table class="compare shapes">
+<thead>
+<tr><th>Matrix</th><th>Rows</th><th>Columns</th><th>Role</th></tr>
+</thead>
+<tbody>
+<tr><td>\(\Wtok\)</td><td>\(\Nwidth\)</td><td>\(\Nvocab\)</td><td>One column per token</td></tr>
+<tr><td>\(\Wpos\)</td><td>\(\Nwidth\)</td><td>\(\Nctx\)</td><td>One column per position</td></tr>
+<tr><td>\(\WQ{\layer}{\head}\), \(\WK{\layer}{\head}\), \(\WV{\layer}{\head}\)</td><td>\(\Nwidth/\Nhead\)</td><td>\(\Nwidth\)</td><td>Queries, keys and values of head \(\head\) in block \(\layer\)</td></tr>
+<tr><td>\(\WO{\layer}{\head}\)</td><td>\(\Nwidth\)</td><td>\(\Nwidth/\Nhead\)</td><td>Output of head \(\head\) in block \(\layer\)</td></tr>
+<tr><td>\(\Win{\layer}\)</td><td>\(4\Nwidth\)</td><td>\(\Nwidth\)</td><td>First layer of the MLP sublayer of block \(\layer\)</td></tr>
+<tr><td>\(\Wout{\layer}\)</td><td>\(\Nwidth\)</td><td>\(4\Nwidth\)</td><td>Second layer of the MLP sublayer of block \(\layer\)</td></tr>
+<tr><td>\(\Wun\)</td><td>\(\Nvocab\)</td><td>\(\Nwidth\)</td><td>One row per token</td></tr>
+</tbody>
+</table>
+</div>
+
+<h3>Training</h3>
+<p>The data is a corpus: one long sequence of tokens. Its windows of \(\Nctx+1\) consecutive tokens are the examples, and the training law \(\trainlaw\) gives each of them the same probability. Each batch consists of \(\bsize\) independent draws. Every entry of every weight matrix starts as an independent draw from a normal law with mean zero and standard deviation \(0.02\).</p>
+<p>The training rule is AdamW. It remembers two running averages with the shape of the parameters, \(\avg{\step}\) of the signals and \(\sq{\step}\) of their squares, both starting at zero. With decay rates \(\adamrate{1}\) and \(\adamrate{2}\) between zero and one, a weight decay \(\wdecay\ge0\) and a step size \(\lrt{\step}\) that follows a schedule, one step is</p>
+<div class="eq key" id="eq-adamw">\[
+  \begin{gathered}
+  \avg{\step+1}=\adamrate{1}\,\avg{\step}+(1-\adamrate{1})\,\boutt{\step},
+  \qquad
+  \sq{\step+1}=\adamrate{2}\,\sq{\step}+(1-\adamrate{2})\,\boutt{\step}^{2},\\[0.7em]
+  \paramt{\step+1}=\paramt{\step}-\lrt{\step}\left(\frac{\avg{\step+1}\big/\bigl(1-\adamratepow{1}{\step+1}\bigr)}{\sqrt{\sq{\step+1}\big/\bigl(1-\adamratepow{2}{\step+1}\bigr)}+10^{-8}}+\wdecay\,\paramt{\step}\right).
+  \end{gathered}
+\]</div>
+<p>Squares, square roots and divisions are taken coordinate by coordinate. Dividing by \(1-\adamratepow{1}{\step+1}\) and \(1-\adamratepow{2}{\step+1}\) corrects for the zero start of the averages, and the constant \(10^{-8}\) keeps the division stable. Common choices are \(\adamrate{1}=0.9\) and \(\adamrate{2}=0.999\), with a step size that first grows linearly and then decays.</p>
+
+<h3>In the terms of the framework</h3>
+<ul>
+<li>The data has no labels. The same tokens are used twice: the embedding reads the first \(\Nctx\) of them, and the loss reads the last \(\Nctx\).</li>
+<li>The model is [[exact]]: every node map is differentiable in everything it reads, the one-hot tokens included. So \(\boutt{\step}=\grad\Fb{\batcht{\step}}(\paramt{\step})\), and the example receives a signal as well.</li>
+<li>The state is the parameters \(\paramt{\step}\) together with the two running averages.</li>
+<li>The batches are independent draws from \(\trainlaw\), so the expected loss is the training objective, \(\Ht{\step}=\FQ\).</li>
+</ul>
+</section>
+
+
+<section id="reduction">
+<h2>A worked reduction: the two-layer linear network</h2>
+
+<p>This example uses the third part of the framework. It finds the smallest state that describes how a small network evolves, and shows that the answer depends on the sampling.</p>
+
+<h3>Graph</h3>
+<figure class="dag">
+x      data   mid   0   input          \inp
+u      param  left  1   weights        \fu
+h1     op     mid   1   first layer    \fu\,\inp
+a      param  left  2   weights        \fa
+h2     op     mid   2   second layer   \fa^{\transp}(\fu\,\inp)
+loss   loss   mid   3   loss           \loss
+y      data   right 3   label          \lab
+x -> h1
+u -> h1
+h1 -> h2
+a -> h2
+h2 -> loss
+y -> loss
+</figure>
+<dl class="spec">
+<dt>Roots</dt>
+<dd>The training example \(\exm=(\inp,\lab)\): an input \(\inp\) and a label \(\lab\), two numbers. The parameters \(\param=(\fu,\fa)\): the first-layer weights \(\fu\) and the output weights \(\fa\), two vectors of the same dimension.</dd>
+<dt>Operations</dt>
+<dd>Two layers. The first has the value \(\fu\,\inp\), and the second the value \(\fa^{\transp}(\fu\,\inp)\).</dd>
+<dt>Loss</dt>
+<dd>It reads the second layer and the label.</dd>
+</dl>
+<p>Two numbers summarize the parameters, the <dfn>product weight</dfn> and the <dfn>squared norm</dfn>:</p>
+<div class="eq" id="eq-wr">\[
+  \pw=\fa^{\transp}\fu,
+  \qquad
+  \sqn=\norm{\fu}^2+\norm{\fa}^2.
+\]</div>
+<p>The second layer has the value \(\pw\,\inp\). So the loss depends on the parameters only through \(\pw\), and \(\pw\) is the target.</p>
+
+<h3>One step</h3>
+<p>Let \(\slope\) be the <dfn>slope</dfn> of the batch objective: its derivative with respect to \(\pw\) at the current value. Its gradient with respect to \((\fu,\fa)\) is then \((\slope\fa,\slope\fu)\), so a gradient step with step size \(\lr\) gives</p>
+<div class="eq" id="eq-pm">\[
+  \fuplus=\fu-\lr\slope\fa,
+  \qquad
+  \faplus=\fa-\lr\slope\fu,
+  \qquad\text{hence}\qquad
+  \fuplus\pm\faplus=(1\mp\lr\slope)(\fu\pm\fa).
+\]</div>
+<p>A superscript \(+\) marks a value after the step. Since \(\norm{\fu\pm\fa}^2=\sqn\pm2\pw\), taking squared norms gives \(\sqnplus\pm2\pwplus=(1\mp\lr\slope)^2(\sqn\pm2\pw)\). Adding and subtracting the two versions,</p>
+<div class="eq key" id="eq-factors">\[
+  \pwplus=\pw-\lr\sqn\slope+\lr^2\pw\slope^2,
+  \qquad
+  \sqnplus=(1+\lr^2\slope^2)\,\sqn-4\lr\pw\slope.
+\]</div>
+<p>The next pair \((\pwplus,\sqnplus)\) is a function of the current pair and the slope.</p>
+
+<h3>Training</h3>
+<p>Run the [[default|default experiment]] with the input fixed at \(\inp=1\) and labels \(\lab\) that are \(0\) or \(1\) with probability \(\tfrac12\) each. The second layer then has the value \(\pw\), and the loss is the logistic loss</p>
+<div class="eq" id="eq-logistic">\[
+  \loss(\param;\exm)=\nlog\bigl(1+\nexp(\pw)\bigr)-\lab\,\pw.
+\]</div>
+<p>Each step draws a batch of \(\bsize\) fresh labels. With the logistic function \(\sigm(\pw)=1/(1+\nexp(-\pw))\), the slope of the batch objective is the error averaged over the batch:</p>
+<div class="eq" id="eq-slope">\[
+  \slope=\sigm(\pw)-\frac{1}{\bsize}\sum_{(\inp,\lab)\in\batcht{\step}}\lab,
+  \qquad
+  \Et\,\slope=\sigm(\pw)-\tfrac12,
+  \qquad
+  \Et\,\slope^2=\bigl(\sigm(\pw)-\tfrac12\bigr)^2+\frac{1}{4\bsize}.
+\]</div>
+<p>The second moment uses that the mean of \(\bsize\) fair labels has variance \(1/(4\bsize)\).</p>
+
+<h3>The reduced state</h3>
+<p>The slope is a function of \(\pw\) and the draw. So <a data-ref="eq-factors"></a> is a rule that sends the pair \((\pw,\sqn)\) and the draw to the next pair, and the pair follows it with defect zero. By the [[zerodefect|zero-defect test]] the pair is a [[closed]] summary. It contains the target, so it is [[sufficient]].</p>
+
+<div class="stmt" data-kind="Proposition" id="prop-sgd" data-title="Minimal state under sampling">
+<p>In this experiment the pair \((\pw,\sqn)\) is a [[minimal]] sufficient summary.</p>
+</div>
+<details class="proof" open><summary>Proof</summary>
+<p>Let \(\summp\) be any sufficient summary. We show that it determines \((\pw,\sqn)\). It determines the target \(\pw\). Because it is closed, its current value determines the law of its next value, and its next value determines \(\pwplus\). So \(\summp\) determines the law of \(\pwplus\) given the state. From that law we recover \(\sqn\).</p>
+<ul>
+<li>If \(\pw\ne0\), then \(\sigm(\pw)\ne\tfrac12\), and the mean
+<div class="eq">\[
+  \Et\,\pwplus=\pw-\lr\sqn\bigl(\sigm(\pw)-\tfrac12\bigr)+\lr^2\pw\,\Et\,\slope^2
+\]</div>
+can be solved for \(\sqn\).</li>
+<li>If \(\pw=0\), the mean is zero whatever \(\sqn\) is. But then \(\pwplus=-\lr\sqn\slope\), so
+<div class="eq key" id="eq-variance">\[
+  \Et\bigl[(\pwplus)^2\bigr]=\frac{\lr^2\sqn^2}{4\bsize},
+\]</div>
+and since \(\sqn\ge0\) the second moment gives \(\sqn\).</li>
+</ul>
+</details>
+
+<h3>What the example shows</h3>
+<p>Sampling is what makes \(\sqn\) necessary at \(\pw=0\). There the expected slope vanishes. Descent on \(\FQ\) without sampling leaves every such state where it is, so a summary of it need not tell these states apart. With sampled batches the same states move by random amounts whose spread is proportional to \(\sqn\), and a faithful reduced description has to keep \(\sqn\). The minimal state depends on the whole experiment, not on the graph alone.</p>
+</section>
+
+<!--NOTATION-->

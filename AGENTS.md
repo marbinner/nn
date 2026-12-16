@@ -1,0 +1,124 @@
+# Framework source and summary
+
+The framework is a website with two pages. Its single source is three files:
+
+- `site/content.html`: the framework itself. It becomes `index.html`.
+- `site/examples.html`: the examples (linear regression, a feed-forward
+  network, a decoder-only transformer, and a worked reduction). It becomes
+  `examples.html`.
+- `site/notation.mjs`: the notation shared by both pages. One entry per symbol,
+  with its macros and its exact meaning.
+
+Math is written in LaTeX between `\( \)` and `\[ \]`. `index.html` and
+`examples.html` are generated; do not edit them by hand. The pages are declared
+at the top of `site/build.mjs`. The files in `archive/` are historical
+snapshots, including the earlier LaTeX versions. They are kept locally and are
+not part of the repository.
+
+The repository is `github.com/marbinner/nn`, and GitHub Pages serves the two
+generated pages from the root of `main`. So the generated pages are committed:
+rebuild before every commit that touches `site/`, and commit `index.html` and
+`examples.html` together with the source change that produced them.
+
+Keep a concise “Framework at a glance” as the first section of the framework
+page, directly below the title. Whenever the formalization changes, update the
+summary in the same edit. Use the same notation as the body, distinguish
+defaults from the general rules, and link to the relevant sections. Keep
+derivations and worked examples off the framework page: they belong on the
+examples page, which opens with its own comparison of the experiments.
+
+Below the summary, the framework page is a sequence of numbered definitions
+and lemmas, and nothing else: it is succinct and mathematical. Every object
+and every word that the framework introduces is defined exactly, in a
+definition, before it is used. Every claim is a lemma with its hypotheses
+stated in full and a folded proof. Prose outside a statement is at most a
+short `<p class="remark">` below it. Describe the type of a map in words ("a
+map from … to …"), because the arrow is reserved for edges.
+
+# Design
+
+Keep the framework super clean. It has three parts and nothing else:
+
+1. The model is a graph: values flow forwards through the nodes, signals flow
+   backwards through the transposed derivatives.
+2. Training is a random dynamical system: each step maps the state and a fresh
+   draw to the next state.
+3. Analysis works with summaries of the state: closed ones, and ones compared
+   with a reference.
+
+No node is privileged as the output. The loss is a node that holds a number
+and reads whatever values of the graph it wants. There is no symbol for a
+prediction or an output: each example states which values its loss reads.
+
+Nothing is assumed about the data. A step supplies a batch `b` of any form to
+the roots, and the batch objective `F_b(θ)` is the value of the loss node. The
+loss decides which parts of the data it reads. A per-example loss (a batch
+that is a list of examples `z` drawn from `Q`, with the loss the mean of
+`ℓ(θ; z)`) is the usual case and part of the default experiment, not an
+assumption of the framework. An input with a label is one case of an example:
+the examples that have one write `z = (x, y)`, and `x` and `y` do not appear
+on the framework page.
+
+Every value is a tensor of real numbers: an array with a fixed shape, where a
+single number has order zero. There are no tuples and no discrete values.
+Several things are several nodes, and a token or a class is a one-hot vector.
+So every node, the data roots included, receives a signal with the shape of
+its value, and the transpose in the backward rule is taken for the entrywise
+inner product. We want signals at the data roots wherever possible: do not
+introduce a kind of value that cannot receive one.
+
+Nodes are differentiable maps. A node may state a replacement for its
+derivative (the rectifier at zero, stop-gradient); that is one definition, not
+extra machinery. A model is exact at given tensors at the roots if every node
+map is differentiable there and no node states a replacement, so a network
+with rectifiers is exact away from its kinks. A per-example loss is given by
+the model of one example: the model of a batch is `m` copies that share the
+parameter roots, with the mean of their losses as its loss. The examples draw
+the model of one example. Proofs are folded with `<details class="proof">`. Before adding a
+concept, a symbol or a section, check that a result on the page needs it.
+
+# Notation
+
+Every symbol has one meaning, and every decoration has one meaning, across
+both pages.
+
+- Typeset a symbol only through its macro from `site/notation.mjs`. To introduce
+  a symbol, add an entry there first: its macros, a short name, an exact meaning
+  and the section that introduces it (`id` on the framework page,
+  `examples#id` on the examples page).
+- Never give a letter a second meaning. Choose another letter or an operator name.
+- Write the structure of the graph with the edge arrow: `v → v′` means that
+  `v′` reads the value of `v`. "Parent" and "child" are words defined from it,
+  not symbols, and `h_{→v}` is the list of values that arrive at `v`. The
+  arrows of the diagrams are these edges.
+- The build fails if a formula contains a symbol without an entry, or if an entry
+  is never used. Fix the cause; do not bypass the check.
+- Mark a defined term used outside its defining section with `[[key]]`, and
+  declare it under `terms` in `site/notation.mjs`.
+- Refer to a numbered item with `<a data-ref="id"></a>`, and to an item on the
+  other page with `<a data-ref="index#id"></a>` or `<a data-ref="examples#id"></a>`.
+
+In the examples, vectors are columns, sizes are the letter N with a label,
+weight matrices are the letter W, and bias terms are omitted.
+
+Every example has the same shape: its graph (a diagram, then
+`<dl class="spec">` with the roots, the operations, and the loss with the
+values it reads), then training, then remarks in the terms of the framework.
+
+Every example draws its graph with `<figure class="dag">`, so that all
+diagrams share one visual language: values flow downwards, parameters enter
+from the left, data sits at the top and on the right, the loss is the box with
+the heavy border, and a dashed frame is a chain of copies. The figure holds one
+item per line (a node, an edge `a -> b`, or a frame); the format is described
+at the top of `site/examples.html`, and the drawing is done in
+`site/build.mjs`. The diagram must show exactly the nodes and edges that the
+spec below it lists. Whenever the formalization changes,
+rewrite the examples in the same edit so that they use the new form
+throughout, not only enough to pass the build.
+
+# Preview
+
+After every edit under `site/`, run `./preview.sh` from the project root to
+rebuild both pages and open the framework page in the user's browser. Run
+`./preview.sh examples` to open the examples page instead. The first run
+installs KaTeX with `npm install` in `site/`.
