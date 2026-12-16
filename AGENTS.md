@@ -50,6 +50,12 @@ No node is privileged as the output. The loss is a node that holds a number
 and reads whatever values of the graph it wants. There is no symbol for a
 prediction or an output: each example states which values its loss reads.
 
+No root is privileged either. The model has roots and nothing more: the
+division into parameter roots and data roots is not part of the graph. An
+experiment names the parameter roots (the roots that training moves), and the
+other roots carry the batch. So the section on the model never speaks of data
+or of parameters, and the same graph serves when the input is what is trained.
+
 Nothing is assumed about the data. A step supplies a batch `b` of any form to
 the roots, and the batch objective `F_b(θ)` is the value of the loss node. The
 loss decides which parts of the data it reads. A per-example loss (a batch
@@ -104,8 +110,9 @@ In the examples, vectors are columns, sizes are the letter N with a label,
 weight matrices are the letter W, and bias terms are omitted.
 
 Every example has the same shape: its graph (a diagram, then
-`<dl class="spec">` with the roots, the operations, and the loss with the
-values it reads), then training, then remarks in the terms of the framework.
+`<dl class="spec">` with the data roots, the parameter roots, the operations,
+and the loss with the values it reads), then training, then remarks in the
+terms of the framework.
 
 Every example draws its graph with `<figure class="dag">`, so that all
 diagrams share one visual language: values flow downwards, parameters enter

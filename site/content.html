@@ -36,7 +36,7 @@
 </li>
 <li>
 <h3><a href="#training">Training is a random dynamical system</a></h3>
-<p>A step maps the state and a fresh random draw to the next state. The default is stochastic gradient descent on the batch objective \(\Fb{\batcht{\step}}\), the value of the loss node. In the mean it descends the expected loss \(\Ht{\step}\).</p>
+<p>An experiment names a loss and the roots that hold the parameters \(\param\). The other roots carry the batch \(\batcht{\step}\). A step maps the state and a fresh random draw to the next state. The default is stochastic gradient descent on the batch objective \(\Fb{\batcht{\step}}\), the value of the loss. In the mean it descends the expected loss \(\Ht{\step}\).</p>
 <div class="eq key">\[
   \begin{gathered}
   \state{\step+1}=\stepmap{\step}(\state{\step},\drawt{\step}),
@@ -55,7 +55,7 @@
 </li>
 </ol>
 
-<p>Nothing is assumed about the data, or about which values the loss reads. The <a href="examples.html">examples</a> write linear regression, a feed-forward network and a decoder-only transformer in this form, and work through a reduced state.</p>
+<p>The graph privileges no node. Any node that holds a number can be the loss, the loss reads whatever it wants, and any roots can hold the parameters. Nothing is assumed about the data. The <a href="examples.html">examples</a> write linear regression, a feed-forward network and a decoder-only transformer in this form, and work through a reduced state.</p>
 </section>
 
 
@@ -78,8 +78,7 @@
 <ul>
 <li>a finite set of <dfn>nodes</dfn> and a set of <dfn>edges</dfn> \(\vertex\edge\vertexp\) between them, at most one from \(\vertex\) to \(\vertexp\), without a cycle \(\vertex\edge\cdots\edge\vertex\). An edge \(\vertex\edge\vertexp\) makes \(\vertex\) a <dfn>parent</dfn> of \(\vertexp\), and \(\vertexp\) a <dfn>child</dfn> of \(\vertex\). A node without parents is a <dfn>root</dfn>, and every other node is an <dfn>operation</dfn>;</li>
 <li>a shape \(\shapev{\vertex}\) for every node \(\vertex\). A node with the empty shape <dfn>holds a number</dfn>;</li>
-<li>for every operation \(\vertex\), a map \(\fmap{\vertex}\) that takes one tensor of shape \(\shapev{\vertexp}\) for each parent \(\vertexp\) of \(\vertex\), and returns a tensor of shape \(\shapev{\vertex}\);</li>
-<li>a division of the roots into <dfn>data roots</dfn> and <dfn>parameter roots</dfn>.</li>
+<li>for every operation \(\vertex\), a map \(\fmap{\vertex}\) that takes one tensor of shape \(\shapev{\vertexp}\) for each parent \(\vertexp\) of \(\vertex\), and returns a tensor of shape \(\shapev{\vertex}\).</li>
 </ul>
 </div>
 
@@ -90,9 +89,9 @@
   \qquad
   \valin{\vertex}=\bigl(\val{\vertexp}\bigr)_{\vertexp\edge\vertex},
 \]</div>
-<p>taken in an order in which parents come before children. This defines every value, because the graph is finite and has no cycle. The values at the data roots together are the <dfn>data</dfn>. The values at the parameter roots together are the <dfn>parameters</dfn> \(\param\).</p>
+<p>taken in an order in which parents come before children. This defines every value, because the graph is finite and has no cycle.</p>
 </div>
-<p class="remark">No node is singled out as the output. Data that is not numerical is written as tensors too: a token or a class is a <dfn>one-hot vector</dfn>, zeros with a single one at its index.</p>
+<p class="remark">No node is singled out as the output, and no root as data or as a parameter. Discrete things are written as tensors too: a token or a class is a <dfn>one-hot vector</dfn>, zeros with a single one at its index.</p>
 
 <div class="stmt" data-kind="Definition" id="def-signals" data-title="Signals">
 <p>Let one node that holds a number be the <dfn>objective</dfn>, and let the values be given by <a data-ref="eq-forward"></a>. For an edge \(\vertex\edge\vertexp\), \(\dnode{\vertexp}{\vertex}\) is the derivative of \(\fmap{\vertexp}\) with respect to the tensor it reads from \(\vertex\), taken at \(\valin{\vertexp}\). It is a linear map from \(\tens{\shapev{\vertex}}\) to \(\tens{\shapev{\vertexp}}\). The <dfn>signal</dfn> \(\sig{\vertex}\) is the tensor of shape \(\shapev{\vertex}\) defined by</p>
@@ -113,10 +112,11 @@
 
 <div class="stmt" data-kind="Lemma" id="lem-chain" data-title="Chain rule">
 <p>Let the model be exact at the tensors at its roots. For a node \(\vertex\), regard the objective as a function of the value at \(\vertex\): the value at \(\vertex\) is set to an arbitrary tensor of shape \(\shapev{\vertex}\), and every node that can be reached from \(\vertex\) along edges is evaluated again by <a data-ref="eq-forward"></a>. Then \(\sig{\vertex}\) is the gradient of this function at \(\val{\vertex}\).</p>
-<p>In particular, the signals at the parameter roots form the gradient of the objective with respect to \(\param\), and the signals at the data roots form its gradient with respect to the data.</p>
+<p>In particular, the signals at any set of roots form the gradient of the objective with respect to the tensors at these roots together.</p>
 </div>
 <details class="proof"><summary>Proof</summary>
 <p>By induction in an order in which children come before parents. For the objective itself the function is the identity, with gradient \(1\). For a node from which the objective cannot be reached, the function is constant, and <a data-ref="eq-back"></a> gives zero. For any other node \(\vertex\), let each child read its own copy of the value at \(\vertex\). The objective is a differentiable function of these copies at \(\val{\vertex}\), because it is a composite of node maps that are differentiable at the values they read. Changing the copy read by the child \(\vertexp\) alone changes the objective only through the value at \(\vertexp\). By the chain rule and the induction hypothesis, the gradient with respect to this copy is \(\bigl(\dnode{\vertexp}{\vertex}\bigr)^{\transp}\sig{\vertexp}\). When all copies are set to the same tensor, these gradients add up, which is <a data-ref="eq-back"></a>.</p>
+<p>For a set of roots, the objective is a differentiable function of their tensors together, again as a composite of node maps. So its gradient consists of the gradients for the single roots.</p>
 </details>
 
 <div class="stmt" data-kind="Lemma" id="lem-blocks" data-title="Blocks">
@@ -134,9 +134,16 @@
 
 <p class="fineprint">In this section and the next, random quantities take values in spaces of tensors or in other standard Borel spaces, all maps are measurable, and expectations are finite wherever they are written.</p>
 
-<div class="stmt" data-kind="Definition" id="def-loss" data-title="Loss and batch objective">
-<p>A <dfn>loss</dfn> is a node of a model that holds a number, taken as the objective. A <dfn>batch</dfn> \(\batch\) is the data: one tensor at every data root. The <dfn>batch objective</dfn> \(\Fb{\batch}(\param)\) is the value at the loss when the data roots carry \(\batch\) and the parameter roots carry \(\param\).</p>
+<div class="stmt" data-kind="Definition" id="def-loss" data-title="Loss, parameters and batch">
+<p>Take a model, a node of it that holds a number, and a set of its roots.</p>
+<ul>
+<li>The node is the <dfn>loss</dfn>, taken as the objective.</li>
+<li>The roots of the set are the <dfn>parameter roots</dfn>. The tensors at them together are the <dfn>parameters</dfn> \(\param\).</li>
+<li>The other roots are the <dfn>data roots</dfn>. The tensors at them together are the <dfn>data</dfn>, also called a <dfn>batch</dfn> \(\batch\).</li>
+</ul>
+<p>The <dfn>batch objective</dfn> \(\Fb{\batch}(\param)\) is the value at the loss when the data roots carry \(\batch\) and the parameter roots carry \(\param\).</p>
 </div>
+<p class="remark">The graph does not say which roots are parameter roots. They are the roots that training moves: usually the weights of a network, only some of them when the rest are frozen, or the input when an adversarial example is sought.</p>
 
 <div class="stmt" data-kind="Definition" id="def-perexample" data-title="Per-example loss">
 <p>Let the data roots be divided into \(\bsize\) groups with the same shapes, so that a batch is a list of \(\bsize\) <dfn>examples</dfn> \(\exm\), one for each group. The loss is <dfn>per-example</dfn> if there is a real function \(\loss\) of the parameters and one example such that, for every batch \(\batch\) and all parameters \(\param\),</p>
@@ -151,7 +158,7 @@
 <p class="remark">A per-example loss is given by the model of one example, whose loss holds \(\loss(\param;\exm)\). The model of a batch consists of \(\bsize\) copies of it that share the parameter roots, and of a loss that holds the mean of their losses. Nothing is assumed about an example: it can be an input with a label, a piece of text, or anything else. A per-example loss is not required either: with batch normalization an operation reads the whole batch, and a contrastive loss compares the examples of a batch with each other.</p>
 
 <div class="stmt" data-kind="Definition" id="def-experiment" data-title="Experiment">
-<p>An <dfn>experiment</dfn> consists of a model with a loss, and</p>
+<p>An <dfn>experiment</dfn> consists of a model with a loss and parameter roots, and</p>
 <ul>
 <li>a space of <dfn>states</dfn>, and a random initial state \(\state{0}\);</li>
 <li>for every <dfn>step</dfn> \(\step=0,1,\ldots\), a random <dfn>draw</dfn> \(\drawt{\step}\) and a <dfn>step map</dfn> \(\stepmap{\step}\), which sends a state and a draw to a state. The draws are independent of each other and of \(\state{0}\);</li>
