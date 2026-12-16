@@ -423,6 +423,10 @@ details.proof[open] > summary::after { content: ""; }
 .def + .remark, .def + p { margin-top: .9rem; }
 .def + .stmt { margin-top: 1.5rem; }
 .stmt > ol { margin-bottom: .6rem; }
+/* The parts of a proposition are labelled as they are cited: (i), (ii). */
+.stmt > ol[type="i"] { list-style: none; counter-reset: part; padding-left: 2.4rem; }
+.stmt > ol[type="i"] > li { counter-increment: part; position: relative; }
+.stmt > ol[type="i"] > li::before { content: "(" counter(part, lower-roman) ")"; position: absolute; left: -2.4rem; }
 @media (max-width: 40rem) {
   .def > .def-head { float: none; width: auto; margin-bottom: .35rem; }
   .def > :not(.def-head) { margin-left: 0; }

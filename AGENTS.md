@@ -102,16 +102,18 @@ its value, and the transpose in the backward rule is taken for the entrywise
 inner product. We want signals at the data sources wherever possible: do not
 introduce a kind of value that cannot receive one.
 
-Nodes are differentiable maps. A model may replace the derivative along an
-edge (the rectifier at zero, stop-gradient); that is a clause of the
-definition of the derivative along an edge, not extra machinery. Say
-"replace", not "state": the state is the state of an experiment. So the
-signals are always defined, and the default experiment steps along the
-signal, whether or not it is a gradient. There is no word for a model whose
+Nodes are differentiable maps. A model may come with replacements for the
+derivative along an edge (the rectifier at zero, stop-gradient). They are the
+third part of the definition of a model, after the shapes and the maps, and
+the derivative along an edge is the replacement where the model has one.
+That is all the machinery there is. Say "replacement" and "replace", not
+"state": the state is the state of an experiment. So the signals are always
+defined, and the default experiment steps along the signal, whether or not
+it is a gradient. There is no word for a model whose
 maps are all differentiable. The proposition on backpropagation states the
 hypothesis once ("let every map be differentiable at the values it reads,
-and let no derivative be replaced there"), and a later result refers to it
-at the values in question. So a network with rectifiers is covered away from
+and let the model have no replacement there"), and a later result refers to
+it at the values in question. So a network with rectifiers is covered away from
 its kinks. Blocks are a remark too. A per-example loss is given by
 the model of one example: the model of a batch is `m` copies that share the
 parameter sources, with the mean of their losses as its loss. The examples draw
@@ -145,13 +147,16 @@ both pages.
   product space `ℝ^{n_U}`. The sources are `I` and the parameter sources
   `P ⊆ I`, so `θ = h_P` and `b = h_{I∖P}`. The loss is the node `o`.
 - A calligraphic letter is the space of the values of the quantity written
-  with the same letter: `b ∈ ℬ`, `z ∈ 𝒵`, `S_t ∈ 𝒮`, `ε_t ∈ ℰ`. The parameters
-  live in `Θ`.
+  with the same letter: `b ∈ ℬ`, `z ∈ 𝒵`, `S_t ∈ 𝒮`, `ε_t ∈ ℰ`, and the
+  summary `C` takes its values `Z_t` in `𝒞`. The parameters live in `Θ`.
 - An "objective" is a function of the parameters: the batch objective `F_b`,
   the expected batch objective `H_t` and the training objective `F_Q`. A
   "loss" is the node `o`, or the per-example loss `ℓ`.
-- The values of a summary are "summary values" in the "summary space". Do not
-  call them reduced states.
+- The values of a summary `C` are "summary values" `Z_t` in the "summary
+  space" `𝒞`. Do not call them reduced states.
+- An experiment has a "step map" for every step, a "parameter map" and a
+  "batch map". The last two have names and no symbols: `θ_t` and `b_t` are
+  their values.
 - The build fails if a formula contains a symbol without an entry, or if a
   symbol or a term is declared and never used. Fix the cause; do not bypass
   the check.

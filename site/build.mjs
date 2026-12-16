@@ -292,6 +292,9 @@ for (const page of pages) {
   page.equations = eqNum;
 }
 
+// The meaning of a symbol as a page shows it: the examples page adds `ex`.
+const meaning = (item, page) => item.text + (item.ex && page.key === 'examples' ? ' ' + item.ex : '');
+
 // A section named in notation.mjs: "id" on the framework page, or "page#id".
 function secLink(sec, from) {
   const [key, id] = sec.includes('#') ? sec.split('#') : ['index', sec];
@@ -352,7 +355,7 @@ for (const page of pages) {
     for (const item of items) {
       const link = secLink(item.sec, page);
       table += `<tr><td>${tex(item.show, false, false)}</td>` +
-        `<td><strong>${item.name}.</strong> ${renderMath(item.text, false)}</td>` +
+        `<td><strong>${item.name}.</strong> ${renderMath(meaning(item, page), false)}</td>` +
         `<td class="n-sec"><a href="${link.href}">${link.short}</a></td></tr>\n`;
     }
     table += '</tbody></table>\n';
@@ -365,7 +368,7 @@ for (const page of pages) {
   for (const item of Object.values(symbols)) {
     const link = secLink(item.sec, page);
     glossary.symbols[item.id] = {
-      s: tex(item.show, false, false), n: item.name, h: renderMath(item.text, false),
+      s: tex(item.show, false, false), n: item.name, h: renderMath(meaning(item, page), false),
       href: link.href, sec: link.long,
     };
   }
