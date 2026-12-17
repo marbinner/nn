@@ -7,10 +7,17 @@
   map and the space of every element, and with as few words as exactness
   allows. Results are propositions with folded proofs.
 
+  The page is built in layers: tensors, operations, graphs, computational
+  graphs, the loss, parameters, the per-example loss, the training run and
+  stochastic gradient descent. A layer adds one structure to the layers it
+  builds on, and an item uses only its own layer and those. The table in the
+  summary lists the layers.
+
   An edge is always written v -> v' with the child primed. The parents of a
   node are reached only through the subscript ->v. The hypothesis of the
-  proposition on backpropagation is stated once, there, and referred to
-  elsewhere. An object with several parts lists them in its own item.
+  proposition on backpropagation ("let the operation at every node be exact at
+  the values that it reads") is referred to elsewhere. An object with several
+  parts lists them in its own item.
 
   Math is written between \( \) and \[ \] and uses only the macros declared in
   notation.mjs, so that every symbol has a hover card. Inside math write
@@ -37,17 +44,20 @@
 <ol class="core">
 <li>
 <h3><a href="#graph">A network and its loss form a computational graph</a></h3>
-<p>A finite directed acyclic graph whose nodes hold tensors (<a data-ref="def-cgraph"></a>). It has exactly one sink, the loss \(\obj\), which holds a number. Values flow forwards along the edges \(\vertex\edge\vertexp\), and signals flow backwards from the loss to every node. Where every map is differentiable and no derivative is replaced, the signals at the sources \(\sources\) are the gradient of the value at the loss (<a data-ref="prop-chain"></a>).</p>
+<p>A finite directed acyclic graph whose nodes hold tensors. Every node that is not a source carries an operation: a map together with a linearization, which gives a linear map at every point (<a data-ref="def-operation"></a>, <a data-ref="def-cgraph"></a>). There is exactly one sink, the loss \(\obj\), which holds a number (<a data-ref="def-loss"></a>). Values and tangents flow forwards along the edges \(\vertex\edge\vertexp\), and signals flow backwards from the loss to every node, through the adjoints of the linearizations. The signals at the sources are the adjoint of the linearization of the whole graph (<a data-ref="prop-duality"></a>). None of this needs a derivative.</p>
 <div class="eq key">\[
   \begin{gathered}
   \val{\vertex}=\fmap{\vertex}\bigl(\valin{\vertex}\bigr),
   \qquad
+  \tang{\vertex}=\Lz\fmap{\vertex}\bigl(\valin{\vertex}\bigr)\,\tangin{\vertex},\\[0.5em]
   \sig{\obj}=1,
   \qquad
-  \sig{\vertex}=\sum_{\vertexp\,:\,\vertex\edge\vertexp}\Bigl(\dnode{\vertexp}{\vertex}\Bigr)^{\transp}\sig{\vertexp},\\[0.5em]
-  \sig{\sources}=\grad\val{\obj}(\val{\sources}).
+  \sig{\vertex}=\sum_{\vertexp\,:\,\vertex\edge\vertexp}\Lzp{\vertex}\fmap{\vertexp}\bigl(\valin{\vertexp}\bigr)^{\transp}\sig{\vertexp},
+  \qquad
+  \ip{\sig{\sources}}{\tang{\sources}}=\tang{\obj}.
   \end{gathered}
 \]</div>
+<p><strong>Default.</strong> Every operation is exact at the values it reads: its map is differentiable there, and its linearization is the derivative (<a data-ref="def-exact"></a>). Then the signals at the sources are the gradient of the value at the loss, \(\sig{\sources}=\grad\val{\obj}(\val{\sources})\) (<a data-ref="prop-chain"></a>).</p>
 </li>
 <li>
 <h3><a href="#training">Training is a dynamical system on the graph</a></h3>
@@ -69,33 +79,59 @@
 </li>
 </ol>
 
+<p><strong>Layers.</strong> Each layer adds one structure to the layers that it builds on, and nothing else.</p>
+<div class="scroll">
+<table class="compare layers">
+<thead>
+<tr><th>Layer</th><th>Builds on</th><th>Adds</th><th>Then defined</th></tr>
+</thead>
+<tbody>
+<tr><td><a href="#def-shape">Tensors</a></td>
+  <td></td>
+  <td>Shapes \(\shape\), the spaces \(\tens{\shape}\), the inner product</td>
+  <td>Linear maps, adjoint, derivative, gradient</td></tr>
+<tr><td><a href="#def-operation">Operation</a></td>
+  <td>Tensors</td>
+  <td>A map \(\gmap\) and a linearization \(\Lz\gmap\)</td>
+  <td>Exact</td></tr>
+<tr><td><a href="#def-graph">Graph</a></td>
+  <td></td>
+  <td>Nodes \(\nodes\) and edges \(\vertex\edge\vertexp\)</td>
+  <td>Parents, sources \(\sources\), sinks</td></tr>
+<tr><td><a href="#def-cgraph">Computational graph</a></td>
+  <td>Operation, graph</td>
+  <td>A shape for every node, an operation for every node outside \(\sources\)</td>
+  <td>Values \(\val{\vertex}\), tangents \(\tang{\vertex}\), composite operations, the chain rule</td></tr>
+<tr><td><a href="#def-loss">Loss</a></td>
+  <td>Computational graph</td>
+  <td>Exactly one sink \(\obj\), of the empty shape</td>
+  <td>Signals \(\sig{\vertex}\), duality, backpropagation</td></tr>
+<tr><td><a href="#def-psources">Parameters</a></td>
+  <td>Loss</td>
+  <td>A set \(\psources\subseteq\sources\) of sources</td>
+  <td>\(\param\), \(\batch\), \(\Fb{\batch}\), \(\bout\)</td></tr>
+<tr><td><a href="#def-perexample">Per-example loss</a></td>
+  <td>Parameters</td>
+  <td>A batch that is a list of examples, a loss that is their mean</td>
+  <td>\(\loss\)</td></tr>
+<tr><td><a href="#def-run">Training run</a></td>
+  <td>Parameters</td>
+  <td>A buffer space \(\Bufspace\), an initial distribution, \(\sampler{\step}\), \(\update{\step}\)</td>
+  <td>States \(\state{\step}\), the trajectory, \(\kernel{\step}\), \(\Ht{\step}\)</td></tr>
+<tr><td><a href="#def-sgd">Stochastic gradient descent</a></td>
+  <td>Per-example loss, training run</td>
+  <td>A data distribution \(\datadist\), a learning rate \(\lr\)</td>
+  <td>\(\FQ\), unbiasedness</td></tr>
+</tbody>
+</table>
+</div>
+
 <p>The <a href="examples.html">examples page</a> writes linear regression, a feed-forward network and a decoder-only transformer as training runs.</p>
 </section>
 
 
 <section id="graph">
 <h2>The computational graph</h2>
-
-<h3>Graph</h3>
-
-<div class="def" id="def-graph" data-title="Graph">
-<p>A finite [[dag|directed acyclic graph]] \((\nodes,{\edge})\): a finite set \(\nodes\) of <dfn>nodes</dfn> and a relation \({\edge}\) on \(\nodes\), the <dfn>edges</dfn>, without a cycle \(\vertex\edge\cdots\edge\vertex\).</p>
-</div>
-
-<div class="def" id="def-parent" data-title="Parent, child">
-<p>If \(\vertex\edge\vertexp\), then \(\vertex\) is a <dfn>parent</dfn> of \(\vertexp\), and \(\vertexp\) is a <dfn>child</dfn> of \(\vertex\).</p>
-</div>
-
-<div class="def" id="def-source" data-title="Source, operation">
-<div class="eq">\[
-  \sources=\{\vertex\in\nodes\ :\ \vertex\text{ has no parent}\}.
-\]</div>
-<p>A node in \(\sources\) is a <dfn>source</dfn>, and a node in \(\nodes\setminus\sources\) is an <dfn>operation</dfn>.</p>
-</div>
-
-<div class="def" id="def-sink" data-title="Sink">
-<p>A node without children.</p>
-</div>
 
 <h3>Tensors</h3>
 
@@ -131,7 +167,7 @@
 </div>
 
 <div class="def" id="def-family" data-title="Family">
-<p>Let every node \(\vertex\) of a set \(\nset\subseteq\nodes\) have a shape \(\shapev{\vertex}\). A <dfn>family</dfn> over \(\nset\) has one tensor \(\val{\vertex}\in\tens{\shapev{\vertex}}\) for every \(\vertex\in\nset\):</p>
+<p>Let \(\nset\) be a finite set, with a shape \(\shapev{\vertex}\) for every \(\vertex\in\nset\). A <dfn>family</dfn> over \(\nset\) has one tensor \(\val{\vertex}\in\tens{\shapev{\vertex}}\) for every \(\vertex\in\nset\):</p>
 <div class="eq">\[
   \begin{aligned}
   &\shapev{\nset}=(\shapev{\vertex})_{\vertex\in\nset},
@@ -140,15 +176,21 @@
   &\ip{\val{\nset}}{\valp{\nset}}=\sum_{\vertex\in\nset}\ip{\val{\vertex}}{\valp{\vertex}}.
   \end{aligned}
 \]</div>
-<p>For the set of the parents of \(\vertex\), the subscript is written \({\edge}\vertex\): \(\shapein{\vertex}\) and \(\valin{\vertex}\in\tens{\shapein{\vertex}}\).</p>
 </div>
 
-<h3>Derivatives</h3>
+<h3>Linear maps and derivatives</h3>
 
 <p>Here \(\shape\) and \(\shapep\) are shapes or families of shapes.</p>
 
+<div class="def" id="def-linear" data-title="Linear maps">
+<div class="eq">\[
+  \Linsp{\tens{\shape}}{\tens{\shapep}}=\bigl\{\lin\colon\tens{\shape}\maps\tens{\shapep}\ :\ \lin\text{ is linear}\bigr\},
+\]</div>
+<p>a real vector space of finite dimension.</p>
+</div>
+
 <div class="def" id="def-adjoint" data-title="Adjoint">
-<p>For a linear map \(\lin\colon\tens{\shape}\maps\tens{\shapep}\), the linear map \(\lin^{\transp}\colon\tens{\shapep}\maps\tens{\shape}\) with</p>
+<p>For \(\lin\in\Linsp{\tens{\shape}}{\tens{\shapep}}\), the map \(\lin^{\transp}\in\Linsp{\tens{\shapep}}{\tens{\shape}}\) with</p>
 <div class="eq">\[
   \ip{\lin^{\transp}\valgp}{\valg}=\ip{\valgp}{\lin\,\valg}
   \qquad\text{for all }\valg\in\tens{\shape},\ \valgp\in\tens{\shapep}.
@@ -158,10 +200,9 @@
 <div class="def" id="def-derivative" data-title="Derivative">
 <p>For a map \(\gmap\colon\tens{\shape}\maps\tens{\shapep}\) that is differentiable at \(\valg\), its [[frechet|Fréchet derivative]] at \(\valg\):</p>
 <div class="eq">\[
-  \Der\gmap(\valg)\colon\tens{\shape}\maps\tens{\shapep}
-  \qquad\text{linear}.
+  \Der\gmap(\valg)\in\Linsp{\tens{\shape}}{\tens{\shapep}}.
 \]</div>
-<p>For \(\shape=\shapev{\nset}\), its <dfn>partial derivatives</dfn> are the linear maps \(\Derp{\vertex}\gmap(\valg)\colon\tens{\shapev{\vertex}}\maps\tens{\shapep}\) with</p>
+<p>For \(\shape=\shapev{\nset}\), its <dfn>partial derivatives</dfn> are the maps \(\Derp{\vertex}\gmap(\valg)\in\Linsp{\tens{\shapev{\vertex}}}{\tens{\shapep}}\) with</p>
 <div class="eq">\[
   \Der\gmap(\valg)\,\valgp=\sum_{\vertex\in\nset}\Derp{\vertex}\gmap(\valg)\,\valp{\vertex}
   \qquad\text{for all }\valgp\in\tens{\shapev{\nset}}.
@@ -177,20 +218,63 @@
 <p>Equivalently, \(\grad\gmap(\valg)=\Der\gmap(\valg)^{\transp}\,1\).</p>
 </div>
 
-<h3>Computational graph and values</h3>
+<h3>Operations</h3>
+
+<div class="def" id="def-operation" data-title="Operation">
+<p>For a family of shapes \(\shapev{\nset}\) and a shape \(\shapep\), an <dfn>operation</dfn> \((\gmap,\Lz\gmap)\) from \(\tens{\shapev{\nset}}\) to \(\tens{\shapep}\):</p>
+<ul>
+<li>a map \(\gmap\colon\tens{\shapev{\nset}}\maps\tens{\shapep}\);</li>
+<li>for every \(\vertex\in\nset\), a map \(\Lzp{\vertex}\gmap\colon\tens{\shapev{\nset}}\maps\Linsp{\tens{\shapev{\vertex}}}{\tens{\shapep}}\), the <dfn>linearization</dfn> along the input \(\vertex\).</li>
+</ul>
+<p>Together, the linearizations are the map \(\Lz\gmap\colon\tens{\shapev{\nset}}\maps\Linsp{\tens{\shapev{\nset}}}{\tens{\shapep}}\) with</p>
+<div class="eq">\[
+  \Lz\gmap(\valg)\,\valgp=\sum_{\vertex\in\nset}\Lzp{\vertex}\gmap(\valg)\,\valp{\vertex}
+  \qquad\text{for all }\valg,\valgp\in\tens{\shapev{\nset}}.
+\]</div>
+</div>
+
+<div class="def" id="def-exact" data-title="Exact">
+<p>An operation \((\gmap,\Lz\gmap)\) is <dfn>exact</dfn> at \(\valg\in\tens{\shapev{\nset}}\) if \(\gmap\) is differentiable at \(\valg\) and</p>
+<div class="eq">\[
+  \Lz\gmap(\valg)=\Der\gmap(\valg).
+\]</div>
+</div>
+<p class="remark">A differentiable map \(\gmap\) with \(\Lz\gmap=\Der\gmap\) is an operation that is exact at every point.</p>
+<p class="remark">The [[relu|ReLU]] has the linearization that, at a point \(\valg\), keeps the entries at the places where \(\valg\) is positive and puts \(0\) at the others. It is exact at the points without an entry \(0\). A [[stopgrad|stop-gradient]] is the identity map with the linearization \(0\), and it is exact at no point.</p>
+
+<h3>Graphs</h3>
+
+<div class="def" id="def-graph" data-title="Graph">
+<p>A finite [[dag|directed acyclic graph]] \((\nodes,{\edge})\): a finite set \(\nodes\) of <dfn>nodes</dfn> and a relation \({\edge}\) on \(\nodes\), the <dfn>edges</dfn>, without a cycle \(\vertex\edge\cdots\edge\vertex\).</p>
+</div>
+
+<div class="def" id="def-parent" data-title="Parent, child">
+<p>If \(\vertex\edge\vertexp\), then \(\vertex\) is a <dfn>parent</dfn> of \(\vertexp\), and \(\vertexp\) is a <dfn>child</dfn> of \(\vertex\). As a subscript, \({\edge}\vertex\) stands for the set of the parents of \(\vertex\).</p>
+</div>
+
+<div class="def" id="def-source" data-title="Source">
+<p>A node without parents. The set of the sources:</p>
+<div class="eq">\[
+  \sources=\{\vertex\in\nodes\ :\ \vertex\text{ has no parent}\}.
+\]</div>
+</div>
+
+<div class="def" id="def-sink" data-title="Sink">
+<p>A node without children.</p>
+</div>
+
+<h3>Computational graphs</h3>
 
 <div class="def" id="def-cgraph" data-title="Computational graph">
-<p>A graph \((\nodes,{\edge})\) with exactly one sink \(\obj\), the <dfn>loss</dfn>, together with</p>
+<p>A graph \((\nodes,{\edge})\) (<a data-ref="def-graph"></a>), together with</p>
 <ul>
-<li>a shape \(\shapev{\vertex}\) for every node \(\vertex\), where \(\shapev{\obj}=()\);</li>
-<li>a map \(\fmap{\vertex}\colon\tens{\shapein{\vertex}}\maps\tens{\shapev{\vertex}}\) for every operation \(\vertex\);</li>
-<li>for every edge \(\vertex\edge\vertexp\), at some points \(\valin{\vertexp}\in\tens{\shapein{\vertexp}}\) or at none, a linear map \(\tens{\shapev{\vertex}}\maps\tens{\shapev{\vertexp}}\): a <dfn>replacement</dfn> for the partial derivative \(\Derp{\vertex}\fmap{\vertexp}\bigl(\valin{\vertexp}\bigr)\). There is one at every point at which \(\fmap{\vertexp}\) is not differentiable.</li>
+<li>a shape \(\shapev{\vertex}\) for every node \(\vertex\);</li>
+<li>an operation \((\fmap{\vertex},\Lz\fmap{\vertex})\) from \(\tens{\shapein{\vertex}}\) to \(\tens{\shapev{\vertex}}\) (<a data-ref="def-operation"></a>) for every node \(\vertex\in\nodes\setminus\sources\).</li>
 </ul>
 </div>
-<p class="remark">From every node a path of edges leads to \(\obj\), because a path that cannot be extended ends at a sink.</p>
 
 <div class="def" id="def-values" data-title="Values">
-<p>Given the values \(\val{\sources}\in\tens{\shapev{\sources}}\) at the sources, the <dfn>value</dfn> \(\val{\vertex}\in\tens{\shapev{\vertex}}\) at every operation, in [[topological|topological order]]:</p>
+<p>Given the values \(\val{\sources}\in\tens{\shapev{\sources}}\) at the sources, the <dfn>value</dfn> \(\val{\vertex}\in\tens{\shapev{\vertex}}\) at every other node, in [[topological|topological order]]:</p>
 <div class="eq">\[
   \val{\vertex}=\fmap{\vertex}\bigl(\valin{\vertex}\bigr),
   \qquad \vertex\in\nodes\setminus\sources.
@@ -198,20 +282,53 @@
 <p>So every \(\val{\vertex}\) is a function of \(\val{\sources}\), written \(\val{\vertex}(\val{\sources})\).</p>
 </div>
 
+<div class="def" id="def-tangents" data-title="Tangents">
+<p>At the values of <a data-ref="def-values"></a>, given the tangents \(\tang{\sources}\in\tens{\shapev{\sources}}\) at the sources, the <dfn>tangent</dfn> \(\tang{\vertex}\in\tens{\shapev{\vertex}}\) at every other node, in [[topological|topological order]]:</p>
+<div class="eq">\[
+  \tang{\vertex}=\Lz\fmap{\vertex}\bigl(\valin{\vertex}\bigr)\,\tangin{\vertex},
+  \qquad \vertex\in\nodes\setminus\sources.
+\]</div>
+<p>So every \(\tang{\vertex}\) is a function of \(\val{\sources}\) and \(\tang{\sources}\), and it is linear in \(\tang{\sources}\).</p>
+</div>
+
+<div class="def" id="def-composite" data-title="Composite operation">
+<p>For a node \(\vertex\), the operation \((\val{\vertex},\Lz\val{\vertex})\) from \(\tens{\shapev{\sources}}\) to \(\tens{\shapev{\vertex}}\) whose map is the function \(\val{\vertex}(\val{\sources})\) and whose linearization is given by the tangents:</p>
+<div class="eq">\[
+  \Lz\val{\vertex}(\val{\sources})\,\tang{\sources}=\tang{\vertex}
+  \qquad\text{for all }\val{\sources},\tang{\sources}\in\tens{\shapev{\sources}}.
+\]</div>
+</div>
+<p class="remark">So a computational graph with a chosen node is itself an operation, and it can be the operation at a node of another computational graph.</p>
+
+<div class="stmt" data-kind="Proposition" id="prop-exact" data-title="Chain rule">
+<p>Fix \(\val{\sources}\in\tens{\shapev{\sources}}\). Let the operation at every node \(\vertex\in\nodes\setminus\sources\) be exact at the values \(\valin{\vertex}\) that it reads. Then the composite operation of every node \(\vertex\) is exact at \(\val{\sources}\): the function \(\val{\vertex}\) is differentiable at \(\val{\sources}\), and</p>
+<div class="eq key">\[
+  \Lz\val{\vertex}(\val{\sources})=\Der\val{\vertex}(\val{\sources}).
+\]</div>
+</div>
+<details class="proof"><summary>Proof</summary>
+<p>Fix \(\tang{\sources}\in\tens{\shapev{\sources}}\). At a source \(\vertex\), the value \(\val{\vertex}\) and the tangent \(\tang{\vertex}\) are the members at \(\vertex\) of \(\val{\sources}\) and \(\tang{\sources}\), so \(\Der\val{\vertex}(\val{\sources})\,\tang{\sources}=\tang{\vertex}\). Let \(\vertex\in\nodes\setminus\sources\), and let the claim hold at the parents of \(\vertex\). Then the family \(\valin{\vertex}\) is differentiable at \(\val{\sources}\) as a function of \(\val{\sources}\), with \(\Der\valin{\vertex}(\val{\sources})\,\tang{\sources}=\tangin{\vertex}\). The map \(\fmap{\vertex}\) is differentiable at \(\valin{\vertex}\) with the derivative \(\Lz\fmap{\vertex}\bigl(\valin{\vertex}\bigr)\), because the operation is exact there. So \(\val{\vertex}=\fmap{\vertex}\bigl(\valin{\vertex}\bigr)\) is differentiable at \(\val{\sources}\), and the chain rule gives</p>
+<div class="eq">\[
+  \Der\val{\vertex}(\val{\sources})\,\tang{\sources}
+  =\Der\fmap{\vertex}\bigl(\valin{\vertex}\bigr)\,\tangin{\vertex}
+  =\Lz\fmap{\vertex}\bigl(\valin{\vertex}\bigr)\,\tangin{\vertex}
+  =\tang{\vertex}
+  =\Lz\val{\vertex}(\val{\sources})\,\tang{\sources}.
+\]</div>
+<p>In topological order this holds at every node, and for every \(\tang{\sources}\).</p>
+</details>
+
+<h3>Loss</h3>
+
+<div class="def" id="def-loss" data-title="Loss">
+<p>A computational graph <dfn>has a loss</dfn> if it has exactly one sink \(\obj\), and \(\shapev{\obj}=()\). The sink \(\obj\) is the <dfn>loss</dfn>.</p>
+</div>
+<p class="remark">Then a path of edges leads from every node to \(\obj\), because a path that cannot be extended ends at a sink.</p>
+<p class="remark">In a computational graph, a node of the empty shape, together with the nodes from which a path leads to it, is a computational graph with that node as its loss.</p>
+
 <h3>Signals</h3>
 
-<div class="def" id="def-dnode" data-title="Derivative along an edge">
-<p>For an edge \(\vertex\edge\vertexp\), at the values \(\valin{\vertexp}\), the linear map \(\tens{\shapev{\vertex}}\maps\tens{\shapev{\vertexp}}\)</p>
-<div class="eq">\[
-  \dnode{\vertexp}{\vertex}=
-  \begin{cases}
-  \text{the replacement at }\valin{\vertexp} & \text{if there is one,}\\[0.4em]
-  \Derp{\vertex}\fmap{\vertexp}\bigl(\valin{\vertexp}\bigr) & \text{otherwise.}
-  \end{cases}
-\]</div>
-<p>It is a derivative of the map of \(\vertexp\) alone, whatever other paths lead from \(\vertex\) to \(\vertexp\).</p>
-<p>For the [[relu|ReLU]], the replacement at a point with an entry \(0\) keeps the entries at the positive places and puts \(0\) at the others. A [[stopgrad|stop-gradient]] is the identity map with the replacement \(0\) at every point.</p>
-</div>
+<p>From here on, every computational graph has a loss \(\obj\).</p>
 
 <div class="def" id="def-signals" data-title="Signals">
 <p>At the values of <a data-ref="def-values"></a>, the <dfn>signal</dfn> \(\sig{\vertex}\in\tens{\shapev{\vertex}}\) at every node, in reverse [[topological|topological order]]:</p>
@@ -219,39 +336,53 @@
   \sig{\vertex}=
   \begin{cases}
   1 & \text{if }\vertex=\obj,\\[0.5em]
-  \displaystyle\sum_{\vertexp\,:\,\vertex\edge\vertexp}\Bigl(\dnode{\vertexp}{\vertex}\Bigr)^{\transp}\sig{\vertexp} & \text{otherwise.}
+  \displaystyle\sum_{\vertexp\,:\,\vertex\edge\vertexp}\Lzp{\vertex}\fmap{\vertexp}\bigl(\valin{\vertexp}\bigr)^{\transp}\sig{\vertexp} & \text{otherwise.}
   \end{cases}
 \]</div>
 <p>Over a set of nodes: \(\sig{\nset}=(\sig{\vertex})_{\vertex\in\nset}\).</p>
 </div>
 <p class="remark">The signals flow along a second graph: the graph with every edge reversed. Its only source is the loss \(\obj\), and its sinks are the nodes of \(\sources\).</p>
-<p class="remark">In automatic differentiation, \(\sig{\vertex}\) is the adjoint of \(\val{\vertex}\), and a term of the sum is a vector-Jacobian product.</p>
+<p class="remark">In automatic differentiation, \(\tang{\vertex}\) is the tangent of \(\val{\vertex}\) and \(\sig{\vertex}\) is its adjoint, or cotangent. The tangents are computed in forward mode and the signals in reverse mode.</p>
+
+<div class="stmt" data-kind="Proposition" id="prop-duality" data-title="Duality of tangents and signals">
+<p>For all values \(\val{\sources}\) and all tangents \(\tang{\sources}\in\tens{\shapev{\sources}}\) at the sources,</p>
+<div class="eq key">\[
+  \ip{\sig{\sources}}{\tang{\sources}}=\tang{\obj}.
+\]</div>
+<p>Equivalently, \(\sig{\sources}=\Lz\val{\obj}(\val{\sources})^{\transp}\,1\).</p>
+</div>
+<details class="proof"><summary>Proof</summary>
+<p>For a node \(\vertexp\in\nodes\setminus\sources\), <a data-ref="def-tangents"></a> and <a data-ref="def-adjoint"></a> give</p>
+<div class="eq">\[
+  \ip{\sig{\vertexp}}{\tang{\vertexp}}
+  =\sum_{\vertex\,:\,\vertex\edge\vertexp}\Bigl\langle\sig{\vertexp},\ \Lzp{\vertex}\fmap{\vertexp}\bigl(\valin{\vertexp}\bigr)\,\tang{\vertex}\Bigr\rangle
+  =\sum_{\vertex\,:\,\vertex\edge\vertexp}\Bigl\langle\Lzp{\vertex}\fmap{\vertexp}\bigl(\valin{\vertexp}\bigr)^{\transp}\sig{\vertexp},\ \tang{\vertex}\Bigr\rangle.
+\]</div>
+<p>Sum over these nodes \(\vertexp\), and collect the terms of each parent \(\vertex\):</p>
+<div class="eq">\[
+  \sum_{\vertexp\in\nodes\setminus\sources}\ip{\sig{\vertexp}}{\tang{\vertexp}}
+  =\sum_{\vertex\in\nodes}\Bigl\langle\sum_{\vertexp\,:\,\vertex\edge\vertexp}\Lzp{\vertex}\fmap{\vertexp}\bigl(\valin{\vertexp}\bigr)^{\transp}\sig{\vertexp},\ \tang{\vertex}\Bigr\rangle
+  =\sum_{\vertex\in\nodes\setminus\{\obj\}}\ip{\sig{\vertex}}{\tang{\vertex}}.
+\]</div>
+<p>The last step is <a data-ref="def-signals"></a> for \(\vertex\ne\obj\), and for \(\vertex=\obj\) the inner sum is empty, because the loss is a sink. The left-hand side is the sum of \(\ip{\sig{\vertex}}{\tang{\vertex}}\) over all nodes without the terms of the sources, and the right-hand side is the same sum without the term of \(\obj\). Hence</p>
+<div class="eq">\[
+  \ip{\sig{\sources}}{\tang{\sources}}=\ip{\sig{\obj}}{\tang{\obj}}=\tang{\obj}=\Lz\val{\obj}(\val{\sources})\,\tang{\sources}.
+\]</div>
+<p>This holds for every \(\tang{\sources}\), which is the second form, by <a data-ref="def-adjoint"></a>.</p>
+</details>
+<p class="remark">So the signals at the sources are to the linearization of the composite operation of the loss what the gradient is to the derivative (<a data-ref="def-gradient"></a>).</p>
 
 <div class="stmt" data-kind="Proposition" id="prop-chain" data-title="Backpropagation">
-<p>Fix \(\val{\sources}\in\tens{\shapev{\sources}}\). Let every map \(\fmap{\vertex}\) be differentiable at the values \(\valin{\vertex}\) that it reads, and let the computational graph have no replacement there. Then the signals at the sources are the gradient of the value at the loss:</p>
+<p>Fix \(\val{\sources}\in\tens{\shapev{\sources}}\). Let the operation at every node \(\vertex\in\nodes\setminus\sources\) be exact at the values \(\valin{\vertex}\) that it reads. Then the signals at the sources are the gradient of the value at the loss:</p>
 <div class="eq key">\[
   \sig{\sources}=\grad\val{\obj}(\val{\sources}).
 \]</div>
 </div>
 <details class="proof"><summary>Proof</summary>
-<p>Every \(\val{\vertex}\) is differentiable at \(\val{\sources}\) as a function of \(\val{\sources}\), as a composite of differentiable maps. Fix \(\valp{\sources}\in\tens{\shapev{\sources}}\), and let \(\valp{\vertex}=\Der\val{\vertex}(\val{\sources})\,\valp{\sources}\) for every \(\vertex\in\nodes\). At a source this is the member \(\valp{\vertex}\) of \(\valp{\sources}\), and at an operation \(\vertexp\) the chain rule gives</p>
-<div class="eq">\[
-  \valp{\vertexp}=\sum_{\vertex\,:\,\vertex\edge\vertexp}\dnode{\vertexp}{\vertex}\,\valp{\vertex}.
-\]</div>
-<p>Take the inner product with \(\sig{\vertexp}\), sum over the operations \(\vertexp\), and collect the terms of each parent \(\vertex\):</p>
-<div class="eq">\[
-  \sum_{\vertexp\in\nodes\setminus\sources}\ip{\sig{\vertexp}}{\valp{\vertexp}}
-  =\sum_{\vertex\in\nodes}\Bigl\langle\sum_{\vertexp\,:\,\vertex\edge\vertexp}\Bigl(\dnode{\vertexp}{\vertex}\Bigr)^{\transp}\sig{\vertexp},\ \valp{\vertex}\Bigr\rangle
-  =\sum_{\vertex\in\nodes\setminus\{\obj\}}\ip{\sig{\vertex}}{\valp{\vertex}}.
-\]</div>
-<p>The last step is <a data-ref="def-signals"></a> for \(\vertex\ne\obj\), and for \(\vertex=\obj\) the inner sum is empty, because the loss is a sink. The left-hand side is the sum of \(\ip{\sig{\vertex}}{\valp{\vertex}}\) over all nodes without the terms of the sources, and the right-hand side is the same sum without the term of \(\obj\). Hence</p>
-<div class="eq">\[
-  \ip{\sig{\sources}}{\valp{\sources}}=\ip{\sig{\obj}}{\valp{\obj}}=\valp{\obj}=\Der\val{\obj}(\val{\sources})\,\valp{\sources}.
-\]</div>
-<p>This holds for every \(\valp{\sources}\), so \(\sig{\sources}=\grad\val{\obj}(\val{\sources})\) by <a data-ref="def-gradient"></a>.</p>
+<p>By <a data-ref="prop-exact"></a>, \(\val{\obj}\) is differentiable at \(\val{\sources}\) and \(\Lz\val{\obj}(\val{\sources})=\Der\val{\obj}(\val{\sources})\). So <a data-ref="prop-duality"></a> and <a data-ref="def-gradient"></a> give \(\sig{\sources}=\Der\val{\obj}(\val{\sources})^{\transp}\,1=\grad\val{\obj}(\val{\sources})\).</p>
 </details>
-<p class="remark"><strong>Every node.</strong> Assume the hypothesis of <a data-ref="prop-chain"></a>. Give an operation \(\vertex\) one more parent, a source of shape \(\shapev{\vertex}\) whose value is added to \(\fmap{\vertex}\bigl(\valin{\vertex}\bigr)\). At the value \(0\) of the new source, all values and signals are unchanged, and the signal at the new source is \(\sig{\vertex}\). So \(\sig{\vertex}\) is the gradient of \(\val{\obj}\) with respect to a perturbation of \(\val{\vertex}\).</p>
-<p class="remark"><strong>Blocks.</strong> Let \(\nset\) be a set of operations in which exactly one node, the exit, is the loss or has a child outside \(\nset\). Replace \(\nset\) by one node that reads the parents which the nodes of \(\nset\) have outside \(\nset\) and computes the value at the exit. As its derivative along the edge from a parent, give it the sum, over the paths from that parent through \(\nset\) to the exit, of the composed derivatives along their edges. Then no value and no signal outside \(\nset\) changes. Where every map of \(\nset\) is differentiable at the values it reads and has no replacement there, that sum is the partial derivative of the new map, by the chain rule.</p>
+<p class="remark"><strong>Every node.</strong> Assume the hypothesis of <a data-ref="prop-chain"></a>. Give a node \(\vertex\in\nodes\setminus\sources\) one more parent, a source of shape \(\shapev{\vertex}\) whose value is added to \(\fmap{\vertex}\bigl(\valin{\vertex}\bigr)\), with the identity as the linearization along it. At the value \(0\) of the new source, all values and signals are unchanged, and the signal at the new source is \(\sig{\vertex}\). So \(\sig{\vertex}\) is the gradient of \(\val{\obj}\) with respect to a perturbation of \(\val{\vertex}\).</p>
+<p class="remark"><strong>Blocks.</strong> Let \(\nset\subseteq\nodes\setminus\sources\) be a set of nodes in which exactly one node, the exit, is the loss or has a child outside \(\nset\). The nodes of \(\nset\), with the parents that they have outside \(\nset\) as sources, form a computational graph. Replace \(\nset\) by one node that reads these parents and carries the composite operation of the exit in that graph (<a data-ref="def-composite"></a>). Then no value, no tangent and no signal outside \(\nset\) changes. By <a data-ref="prop-exact"></a>, the new operation is exact where the operations of \(\nset\) are exact at the values they read.</p>
 </section>
 
 

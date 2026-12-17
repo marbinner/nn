@@ -45,10 +45,10 @@
   <td>The squared loss</td>
   <td>The cross-entropy</td>
   <td>The mean cross-entropy of the next token</td></tr>
-<tr><td>Differentiable</td>
-  <td>Yes</td>
+<tr><td>[[exact|Exact]]</td>
+  <td>Everywhere</td>
   <td>Except at the kink of a ReLU</td>
-  <td>Yes</td></tr>
+  <td>Everywhere</td></tr>
 <tr><td>Buffer</td>
   <td>None</td>
   <td>A record of the unused examples</td>
@@ -69,9 +69,9 @@
 </table>
 </div>
 
-<p><strong>Conventions.</strong> Every value is a [[tensor]]. Vectors are columns, and a class or a token is a [[onehot|one-hot vector]]. A size is written with the letter N and a label, as in \(\Nin\). A weight matrix is written with the letter W. Bias terms are omitted throughout: a bias is recovered by appending a coordinate that is always \(1\) to the input of a layer.</p>
+<p><strong>Conventions.</strong> Every value is a [[tensor]]. Vectors are columns, and a class or a token is a [[onehot|one-hot vector]]. A size is written with the letter N and a label, as in \(\Nin\). A weight matrix is written with the letter W. Bias terms are omitted throughout: a bias is recovered by appending a coordinate that is always \(1\) to the input of a layer. The [[linearization]] of an [[operation]] is the derivative of its map, unless the example says otherwise.</p>
 
-<p><strong>Diagrams.</strong> Every example draws its graph in the same way, for one training example. Values flow downwards. A rounded node is a [[source]]: data on the right and at the top, parameters on the left. A box is an operation, and the box with the heavy border is the loss. An arrow is an edge \(\vertex\edge\vertexp\) of the graph: it runs from a parent to a child, that is, from a value to a node that reads it. Signals travel back along the same arrows. A dashed frame stands for a chain of copies, one for each value of the index. The first copy reads what enters the frame, each later copy reads the one before it, and what leaves the frame comes from the last.</p>
+<p><strong>Diagrams.</strong> Every example draws its graph in the same way, for one training example. Values flow downwards. A rounded node is a [[source]]: data on the right and at the top, parameters on the left. A box is a node that carries an operation, and the box with the heavy border is the loss. An arrow is an edge \(\vertex\edge\vertexp\) of the graph: it runs from a parent to a child, that is, from a value to a node that reads it. Signals travel back along the same arrows. A dashed frame stands for a chain of copies, one for each value of the index. The first copy reads what enters the frame, each later copy reads the one before it, and what leaves the frame comes from the last.</p>
 </section>
 
 
@@ -133,7 +133,7 @@ y -> loss
 
 <h3>In the terms of the framework</h3>
 <ul>
-<li>Every map is differentiable. The state \(\state{\step}\) holds the value and the signal at every node of the graph of the batch, and nothing else.</li>
+<li>Every operation is [[exact]] at every point. The state \(\state{\step}\) holds the value and the signal at every node of the graph of the batch, and nothing else.</li>
 <li>A backward pass leaves a signal at every source. With the error \(\param^{\transp}\inp-\lab\), it is the error times \(\inp\) at the parameters, the error times \(\param\) at the input, and minus the error at the label.</li>
 <li>The batches are independent samples from \(\datadist\), so the expected batch loss is the expected loss, \(\Ht{\step}=\FQ\) (<a data-ref="index#prop-unbiased"></a>).</li>
 <li>A loss may read more than one operation and the label. Ridge regression adds a multiple of the squared length of \(\param\) to the loss. The loss then reads the parameters as well, and nothing else changes.</li>
@@ -177,7 +177,7 @@ y -> loss
   \val{\Nlayer}=\Wl{\Nlayer}\,\val{\Nlayer-1}.
   \end{gathered}
 \]</div>
-<p>The ReLU \(\relu\) acts on each coordinate separately. It keeps a positive number and replaces a negative number by zero. Its derivative is \(1\) where it keeps and \(0\) where it drops. At zero it has no derivative, and its derivative is replaced by \(0\) (<a data-ref="index#def-dnode"></a>). So the signals are gradients (<a data-ref="index#prop-chain"></a>) wherever no coordinate of \(\Wl{\layer}\,\val{\layer-1}\) is exactly zero in a hidden layer.</p>
+<p>The ReLU \(\relu\) acts on each coordinate separately. It keeps a positive number and replaces a negative number by zero. Its derivative is \(1\) where it keeps and \(0\) where it drops. At zero it has no derivative, and its [[linearization]] there is \(0\) (<a data-ref="index#def-operation"></a>). So the ReLU is [[exact]] away from zero, and the signals are gradients (<a data-ref="index#prop-chain"></a>) wherever no coordinate of \(\Wl{\layer}\,\val{\layer-1}\) is exactly zero in a hidden layer.</p>
 
 <p>The loss is the cross-entropy. It turns the value of the last layer into one probability per class and reads off the probability of the label:</p>
 <div class="eq key" id="eq-ce">\[
@@ -187,7 +187,7 @@ y -> loss
 
 <h3>Signals</h3>
 <p>Take the graph of one example, and write \(\sig{\layer}\) for the signal at layer \(\layer\). At the last layer it is the gradient of the loss with respect to \(\val{\Nlayer}\), the probabilities minus the label: \(\sig{\Nlayer}=\softmax(\val{\Nlayer})-\lab\).</p>
-<p>Let \(\keep{\layer}\) be the derivative of the ReLU in layer \(\layer\): the diagonal matrix with a one for each coordinate that is kept and a zero for the others. The last layer has no ReLU, so \(\keep{\Nlayer}\) is the identity. The backward rule of <a data-ref="index#def-signals"></a> then gives, layer by layer,</p>
+<p>Let \(\keep{\layer}\) be the linearization of the ReLU in layer \(\layer\): the diagonal matrix with a one for each coordinate that is kept and a zero for the others. The last layer has no ReLU, so \(\keep{\Nlayer}\) is the identity. The backward rule of <a data-ref="index#def-signals"></a> then gives, layer by layer,</p>
 <div class="eq key" id="eq-mlp-back">\[
   \sig{\layer-1}=\WlT{\layer}\,\keep{\layer}\,\sig{\layer},
   \qquad
@@ -353,7 +353,7 @@ z -> loss
 <h3>In the terms of the framework</h3>
 <ul>
 <li>The data has no labels. The same tokens are used twice: the embedding reads the first \(\Nctx\) of them, and the loss reads the last \(\Nctx\).</li>
-<li>Every map is differentiable in everything it reads, the one-hot tokens included. So \(\boutt{\step}=\grad\Fb{\batcht{\step}}(\paramt{\step})\), and the example receives a signal as well.</li>
+<li>Every operation is [[exact]] at every point, also along the inputs that are one-hot tokens. So \(\boutt{\step}=\grad\Fb{\batcht{\step}}(\paramt{\step})\), and the example receives a signal as well.</li>
 <li>The update rule depends on the step \(\step\), through the learning rate \(\lrt{\step}\) and the two corrections for the zero start. Of the signals it reads only \(\boutt{\step}\).</li>
 <li>The batches are independent samples from \(\datadist\), so the expected batch loss is the expected loss, \(\Ht{\step}=\FQ\).</li>
 </ul>

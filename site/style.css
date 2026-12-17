@@ -281,6 +281,12 @@ table { border-collapse: collapse; width: 100%; }
 .compare td { padding: .55rem .7rem; vertical-align: top; border-bottom: 1px solid var(--rule); }
 .compare tr:last-child td { border-bottom: 2px solid var(--teal); }
 .compare td:first-child { white-space: nowrap; font-weight: 700; }
+/* the layers of the framework, in the summary */
+.layers { table-layout: fixed; }
+.layers th:nth-child(1) { width: 20%; }
+.layers th:nth-child(2) { width: 18%; }
+.layers th:nth-child(3) { width: 34%; }
+.layers td:first-child { white-space: normal; }
 .shapes td:first-child { font-weight: 400; }
 .shapes td:nth-child(2), .shapes td:nth-child(3) { white-space: nowrap; }
 

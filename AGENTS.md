@@ -63,12 +63,38 @@ Both sections are in this form.
 Keep the framework super clean. It has two parts and nothing else:
 
 1. A network and its loss form a computational graph: values flow forwards
-   through the nodes, signals flow backwards through the transposed
-   derivatives.
+   through the nodes, signals flow backwards through the adjoints of the
+   linearizations.
 2. Training is a dynamical system on the tensors of the graph. Every tensor
    has a time index. The state at a step is the values and the signals at
    all nodes, together with a buffer. A sampler and an update rule give the
    transition kernel of a Markov chain of states.
+
+The framework is modular. It is built in layers, and each layer adds one
+structure to the layers that it builds on, and nothing else:
+
+| Layer | Builds on | Adds |
+|---|---|---|
+| Tensors | | shapes, the spaces `ℝ^n`, the inner product |
+| Operation | tensors | a map `f` and a linearization `∂f` |
+| Graph | | nodes and edges |
+| Computational graph | operation, graph | a shape at every node, an operation at every node that is not a source |
+| Loss | computational graph | exactly one sink `o`, of the empty shape |
+| Parameters | loss | a set `P ⊆ I` of sources |
+| Per-example loss | parameters | a batch that is a list of examples, a loss that is their mean |
+| Training run | parameters | a buffer space, an initial distribution, a sampler, an update rule |
+| Stochastic gradient descent | per-example loss, training run | a data distribution, a learning rate |
+
+An item uses only its own layer and the layers that this one builds on. So
+an operation is defined without a graph, a graph without tensors, values and
+tangents without a loss, and signals without parameters. New structure goes
+into a new layer, or into the lowest layer that can state it. A property
+(exact, differentiable, measurable) is a hypothesis of a result and never
+part of a definition. A result is stated in the lowest layer that can state
+it, and for a property it says that the composite inherits it: the chain
+rule says that composite operations of exact operations are exact. The table
+of the layers is part of "Framework at a glance". Keep it and this one in
+step with the page.
 
 A third part, the analysis of training through summaries of the state (closed
 summaries, the comparison with a reference, and a worked reduction on the
@@ -76,14 +102,16 @@ examples page), has been taken out and is to be designed anew. Its last
 version is in the git history, at commit `c8c6a00`. Do not add it back, or
 anything that prepares for it, unless asked.
 
-The loss is part of the computational graph. The graph has exactly one sink,
-the loss `o`, and it holds a number. So a computational graph is one
-real-valued function of the values at its sources, every node has a path to
-the loss, and the signals need no choice of what to differentiate. The loss
-reads whatever values of the graph it wants. No other node is privileged:
-there is no symbol for a prediction or an output, and each example states
-which values its loss reads. Nothing is lost by this, because a node of empty
-shape together with its ancestors is again a computational graph.
+The loss is part of the computational graph. A computational graph in
+general has any number of sinks, and values and tangents are defined for it.
+From the item "Loss" on, it has exactly one sink, the loss `o`, and it holds
+a number. So it is one real-valued function of the values at its sources,
+every node has a path to the loss, and the signals need no choice of what to
+differentiate. The loss reads whatever values of the graph it wants. No other
+node is privileged: there is no symbol for a prediction or an output, and
+each example states which values its loss reads. Nothing is lost by this,
+because a node of empty shape together with its ancestors is again a
+computational graph with a loss.
 
 No source is privileged either. The computational graph has sources and
 nothing more: the division into parameter sources and data sources is not
@@ -123,23 +151,34 @@ its value, and the transpose in the backward rule is taken for the entrywise
 inner product. We want signals at the data sources wherever possible: do not
 introduce a kind of value that cannot receive one.
 
-Nodes are differentiable maps. A computational graph may come with
-replacements for the derivative along an edge (the ReLU at zero,
-stop-gradient). They are the third part of its definition, after the shapes
-and the maps, and the derivative along an edge is the replacement where
-there is one. That is all the machinery there is. So the signals are always
-defined, and stochastic gradient descent steps along the signal, whether or
-not it is a gradient. There is no word for a computational graph whose maps
-are all differentiable. The proposition on backpropagation states the
-hypothesis once ("let every map be differentiable at the values it reads,
-and let the computational graph have no replacement there"), and a later
-result refers to it at the values in question. So a network with ReLUs is
-covered away from its kinks. Blocks are a remark too. A per-example loss is
+An operation is a pair: a map `f : ℝ^{n_U} ⟶ ℝ^{n′}` and, for every input
+`v ∈ U`, a linearization `∂_v f : ℝ^{n_U} ⟶ L(ℝ^{n_v}, ℝ^{n′})`. It is
+defined on its own, without a graph. The linearization is given with the
+operation and is not derived from the map. The tangents (forwards) and the
+signals (backwards) are computed with the linearizations alone, so they are
+always defined, and no definition mentions a derivative. An operation is
+exact at a point if its map is differentiable there and its linearization is
+the derivative. So there are no exceptional cases: the ReLU is the map with
+the linearization that is zero at zero, a stop-gradient is the identity with
+the linearization zero, and both are operations like any other.
+
+Differentiation enters through propositions. Duality holds for every
+computational graph with a loss: the signals at the sources are the adjoint
+of the linearization of the composite operation of the loss. The chain rule
+says that composite operations of exact operations are exact, and
+backpropagation follows from the two. The hypothesis ("let the operation at
+every node be exact at the values that it reads") is stated in the chain
+rule and in backpropagation, and a later result refers to it at the values
+in question. So a network with ReLUs is covered away from its kinks, and
+stochastic gradient descent steps along the signal, whether or not it is a
+gradient. A computational graph with a chosen node is itself an operation,
+its composite operation, and that is what a block is. A per-example loss is
 given by the graph of one example: the graph of a batch is `m` copies that
 share the parameter sources, with the mean of their losses as its loss. The
-examples draw the graph of one example. Proofs are folded with
-`<details class="proof">`. Before adding a concept, a symbol or a section,
-check that a result on the page needs it.
+examples draw the graph of one example, and the linearization of an
+operation there is its derivative unless the example says otherwise. Proofs
+are folded with `<details class="proof">`. Before adding a concept, a symbol
+or a section, check that a result on the page needs it.
 
 # Vocabulary
 
@@ -167,15 +206,21 @@ word, or keep an unusual one, only for a reason that can be stated here.
 - The item for the plain method is called "stochastic gradient descent".
   There is no "default experiment".
 
+- An "operation" is the pair of a map and its "linearization". A node is not
+  an operation: a node that is not a source carries one. "Linearization" is
+  the word of automatic differentiation for the linear map that stands in
+  for the derivative at a point. Do not say "replacement".
+- `ḣ_v` is the "tangent" at `v`, the word of automatic differentiation. Do
+  not say "perturbation".
+
 Two words are ours, each for a reason:
 
 - "Signal" for `δ_v`. It is not always a gradient (the ReLU at zero,
   stop-gradient), and "adjoint" already means `A^⊤`. It is short for the
   "error signal" of backpropagation, the origin of the letter `δ`.
-- "Replacement" for a derivative that the computational graph prescribes. No
-  standard word covers both the convention of the ReLU at zero and
-  stop-gradient. Say "replacement" and "replace", not "state": the state is
-  the state of a training run.
+- "Exact" for an operation whose linearization at a point is the derivative
+  of its map there. No standard word says this of a pair, and the hypothesis
+  of backpropagation needs one.
 
 # Notation
 
@@ -199,8 +244,13 @@ both pages.
   graph theory and in automatic differentiation.
 - The short arrow `→` is only ever an edge. The type of a map is written with
   the long arrow, `f : X ⟶ Y` (the macro `\maps`).
-- A set of nodes as a subscript forms a family: `h_U = (h_v)_{v ∈ U}`, in the
-  product space `ℝ^{n_U}`. The sources are `I` and the parameter sources
+- `D` is the derivative and `∂` the linearization: `Df(h)` exists where `f`
+  is differentiable, and `∂f(h)` is given with the operation. A subscript
+  names the input: `D_v f` and `∂_v f`. `L(ℝ^n, ℝ^{n′})` is the space of the
+  linear maps. A dot marks a tangent: `ḣ_v` belongs to `h_v`.
+- A finite set as a subscript forms a family: `h_U = (h_v)_{v ∈ U}`, in the
+  product space `ℝ^{n_U}`. Families are defined over any finite set, so that
+  an operation needs no graph, and in a graph the set is a set of nodes. The sources are `I` and the parameter sources
   `P ⊆ I`, so `θ = h_P` and `b = h_{I∖P}`. The loss is the node `o`.
 - A calligraphic letter is the space of the values of the quantity written
   with the same letter: `b ∈ ℬ`, `z ∈ 𝒵`, `S_t ∈ 𝒮`, `M_t ∈ ℳ`. The parameters
