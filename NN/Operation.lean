@@ -9,37 +9,47 @@ namespace NN
 
 universe u
 
-/-- An operation of order `k` from `X` to `Y`, by recursion on `k`.
-Order `0`: a map from `X` to `Y`.
-Order `k + 1`: a map from `X` to `Y` together with an operation of order `k`
-from `X` to the continuous linear maps from `X` to `Y`. -/
-def Operation (X Y : Type u) [NormedAddCommGroup X] [NormedSpace ℝ X]
-    [NormedAddCommGroup Y] [NormedSpace ℝ Y] : ℕ → Type u
-  | 0 => X → Y
-  | k + 1 => (X → Y) × Operation X (X →L[ℝ] Y) k
+/-- A normed vector space over `ℝ` as one object: a type together with its norm structure.
+A helper for `iterSpace`, where the type and its structure are built by the same recursion. -/
+structure Space : Type (u + 1) where
+  /-- The underlying type. -/
+  carrier : Type u
+  [group : NormedAddCommGroup carrier]
+  [space : NormedSpace ℝ carrier]
+
+attribute [instance] Space.group Space.space
+
+variable (X Y : Type u) [NormedAddCommGroup X] [NormedSpace ℝ X]
+  [NormedAddCommGroup Y] [NormedSpace ℝ Y]
+
+/-- The iterated linear maps as a space, by recursion on `j`.
+Order `0`: `Y`.
+Order `j + 1`: the continuous linear maps from `X` to the space of order `j`. -/
+noncomputable def iterSpace : ℕ → Space.{u}
+  | 0 => ⟨Y⟩
+  | j + 1 => ⟨X →L[ℝ] (iterSpace j).carrier⟩
+
+/-- The iterated linear maps `L^j(X, Y)`. -/
+abbrev IterL (j : ℕ) : Type u := (iterSpace X Y j).carrier
+
+/-- An operation of order `k` from `X` to `Y`: for every `j` from `0` to `k`,
+a map from `X` to `L^j(X, Y)`. -/
+def Operation (k : ℕ) : Type u := (j : Fin (k + 1)) → X → IterL X Y j
 
 namespace Operation
 
-variable {X Y : Type u} [NormedAddCommGroup X] [NormedSpace ℝ X]
-  [NormedAddCommGroup Y] [NormedSpace ℝ Y]
+variable {X Y} {k : ℕ}
 
-/-- The map of an operation. -/
-def map : {k : ℕ} → Operation X Y k → X → Y
-  | 0, f => f
-  | _ + 1, op => op.1
+/-- The map of an operation: its entry `0`. -/
+def map (op : Operation X Y k) : X → Y := op 0
 
-/-- The linearization of an operation of order `k + 1`: the operation of order `k` it contains. -/
-def linearization {k : ℕ} (op : Operation X Y (k + 1)) : Operation X (X →L[ℝ] Y) k :=
-  op.2
+/-- The linearization of order `j + 1` of an operation: its entry `j + 1`. -/
+def linearization (op : Operation X Y k) (j : Fin k) : X → (X →L[ℝ] IterL X Y j) := op j.succ
 
-/-- An operation is exact at `x`, by recursion on the order.
-Order `0`: always.
-Order `k + 1`: the map is differentiable at `x` with derivative the value at `x` of the map
-of the linearization, and the linearization is exact at `x`. -/
-def ExactAt {Y : Type u} [NormedAddCommGroup Y] [NormedSpace ℝ Y] :
-    {k : ℕ} → Operation X Y k → X → Prop
-  | 0, _, _ => True
-  | _ + 1, op, x => HasFDerivAt op.map (op.linearization.map x) x ∧ op.linearization.ExactAt x
+/-- An operation is exact at `x` if, for every `j` below `k`, its entry `j` is differentiable
+at `x` with derivative the value at `x` of its entry `j + 1`. -/
+def ExactAt (op : Operation X Y k) (x : X) : Prop :=
+  ∀ j : Fin k, HasFDerivAt (op j.castSucc) (op.linearization j x) x
 
 end Operation
 
