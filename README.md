@@ -23,21 +23,21 @@ Assumed known: sets, maps, the real numbers $\mathbb{R}$, vector spaces over $\m
 
 ## 1. Operations
 
-**1.1 Operation of order $k$.** $\mathrm{Op}_k(X, Y)$, a set, for $k \in \mathbb{N}$.
+**1.1 Operation of order $k$.** $\mathrm{Op}_k(X, Y)$, for $k \in \mathbb{N}$: the set of operations of order $k$ from $X$ to $Y$. An operation of order $0$ is a map. An operation of order $k + 1$ is a map together with an operation of order $k$ whose values are linear maps.
 
 - $\mathrm{Op}_0(X, Y) := (X \to Y)$
 - $\mathrm{Op}_{k+1}(X, Y) := (X \to Y) \times \mathrm{Op}_k(X, L(X, Y))$
 
-**1.2 Map.** $\mathrm{map} \colon \mathrm{Op}_k(X, Y) \to (X \to Y)$.
+**1.2 Map.** $\mathrm{map} \colon \mathrm{Op}_k(X, Y) \to (X \to Y)$: the first part of an operation.
 
 - $\mathrm{map}(f) := f$, for $f \in \mathrm{Op}_0(X, Y)$
 - $\mathrm{map}(f, A) := f$, for $(f, A) \in \mathrm{Op}_{k+1}(X, Y)$
 
-**1.3 Linearization.** $\mathrm{lin} \colon \mathrm{Op}_{k+1}(X, Y) \to \mathrm{Op}_k(X, L(X, Y))$.
+**1.3 Linearization.** $\mathrm{lin} \colon \mathrm{Op}_{k+1}(X, Y) \to \mathrm{Op}_k(X, L(X, Y))$: the second part of an operation of order $k + 1$.
 
 - $\mathrm{lin}(f, A) := A$
 
-**1.4 Exact.** $\mathrm{Exact}(\mathit{op}, x)$, a statement, for $\mathit{op} \in \mathrm{Op}_k(X, Y)$ and $x \in X$.
+**1.4 Exact.** $\mathrm{Exact}(\mathit{op}, x)$, a statement, for $\mathit{op} \in \mathrm{Op}_k(X, Y)$ and $x \in X$: at $x$, the derivative of each map in $\mathit{op}$ is the value of the next one.
 
 - $\mathrm{Exact}(f, x)$ is true, for $f \in \mathrm{Op}_0(X, Y)$
 - $\mathrm{Exact}((f, A), x) :\Leftrightarrow Df(x) = \mathrm{map}(A)(x) \text{ and } \mathrm{Exact}(A, x)$, for $(f, A) \in \mathrm{Op}_{k+1}(X, Y)$
