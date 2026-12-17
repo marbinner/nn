@@ -1,26 +1,38 @@
 module
 
 public import Mathlib.Analysis.Calculus.FDeriv.Basic
+public import Mathlib.Analysis.Normed.Operator.NormedSpace
 
 @[expose] public section
 
 namespace NN
 
-/-- An operation from `X` to `Y`: a map together with a linearization at every point. -/
-structure Operation (X Y : Type*) [NormedAddCommGroup X] [NormedSpace ℝ X]
-    [NormedAddCommGroup Y] [NormedSpace ℝ Y] where
-  /-- The map `f`. -/
-  map : X → Y
-  /-- The linearization `∂f`: at every point of `X`, a continuous linear map from `X` to `Y`. -/
-  linearization : X → (X →L[ℝ] Y)
+universe u
 
-variable {X Y : Type*} [NormedAddCommGroup X] [NormedSpace ℝ X]
-  [NormedAddCommGroup Y] [NormedSpace ℝ Y]
+/-- An operation of order `k` from `X` to `Y`, by recursion on `k`.
+Order `0`: a map from `X` to `Y`.
+Order `k + 1`: a map from `X` to `Y` together with an operation of order `k`
+from `X` to the continuous linear maps from `X` to `Y`. -/
+def Operation (X : Type u) [NormedAddCommGroup X] [NormedSpace ℝ X] :
+    (k : ℕ) → (Y : Type u) → [NormedAddCommGroup Y] → [NormedSpace ℝ Y] → Type u
+  | 0, Y, _, _ => X → Y
+  | k + 1, Y, _, _ => (X → Y) × Operation X k (X →L[ℝ] Y)
 
-/-- An operation is exact at `h` if its map is differentiable at `h`
-with derivative its linearization at `h`. -/
-def Operation.ExactAt (op : Operation X Y) (h : X) : Prop :=
-  HasFDerivAt op.map (op.linearization h) h
+variable {X : Type u} [NormedAddCommGroup X] [NormedSpace ℝ X]
 
+/-- The map of an operation. -/
+def Operation.map : {k : ℕ} → {Y : Type u} → [NormedAddCommGroup Y] → [NormedSpace ℝ Y] →
+    Operation X k Y → X → Y
+  | 0, _, _, _, op => op
+  | _ + 1, _, _, _, op => op.1
+
+/-- An operation is exact at `x`, by recursion on the order.
+Order `0`: always.
+Order `k + 1`: the map is differentiable at `x` with derivative the value at `x` of the map
+of the remaining operation, and the remaining operation is exact at `x`. -/
+def Operation.ExactAt : {k : ℕ} → {Y : Type u} → [NormedAddCommGroup Y] → [NormedSpace ℝ Y] →
+    Operation X k Y → X → Prop
+  | 0, _, _, _, _, _ => True
+  | _ + 1, _, _, _, op, x => HasFDerivAt op.1 (Operation.map op.2 x) x ∧ Operation.ExactAt op.2 x
 
 end NN

@@ -4,17 +4,18 @@
 
 Throughout, $X$ and $Y$ are normed vector spaces over $\mathbb{R}$, and $L(X, Y)$ is the space of continuous linear maps from $X$ to $Y$.
 
-**Definition 1.1 (Operation).** An *operation* from $X$ to $Y$ is a pair $(f, \partial f)$ of
+**Definition 1.1 (Operation of order $k$).** By recursion on $k$:
 
-- a map $f \colon X \to Y$;
-- a map $\partial f \colon X \to L(X, Y)$, the *linearization*.
+- an *operation of order $0$* from $X$ to $Y$ is a map $f \colon X \to Y$;
+- an *operation of order $k + 1$* from $X$ to $Y$ is a pair $(f, A)$ of a map $f \colon X \to Y$ and an operation $A$ of order $k$ from $X$ to $L(X, Y)$.
 
-Lean: `NN.Operation`.
+The *map* of an operation is $f$.
 
-**Definition 1.2 (Exact).** An operation $(f, \partial f)$ is *exact at* $h \in X$ if
+Lean: `NN.Operation`, `NN.Operation.map`.
 
-$$\lim_{u \to 0} \frac{\lVert f(h + u) - f(h) - \partial f(h)\,u \rVert}{\lVert u \rVert} = 0,$$
+**Definition 1.2 (Exact).** By recursion on $k$:
 
-that is, if $f$ is differentiable at $h$ with derivative $\partial f(h)$.
+- an operation of order $0$ is *exact at* every $x \in X$;
+- an operation $(f, A)$ of order $k + 1$ is *exact at* $x \in X$ if $f$ is differentiable at $x$ with derivative $a(x)$, where $a$ is the map of $A$, and $A$ is exact at $x$.
 
 Lean: `NN.Operation.ExactAt`.
