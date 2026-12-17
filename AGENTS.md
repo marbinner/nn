@@ -64,8 +64,10 @@ Keep the framework super clean. It has two parts and nothing else:
 
 1. The model is a graph: values flow forwards through the nodes, signals flow
    backwards through the transposed derivatives.
-2. Training is a random dynamical system: each step maps the state and a fresh
-   draw to the next state.
+2. Training is a dynamical system on the tensors of the graph. Every tensor
+   has a time index. The state at a step is the values and the signals at
+   all nodes, together with a memory. A batch kernel and a step map give the
+   transition kernel of a Markov chain of states.
 
 A third part, the analysis of training through summaries of the state (closed
 summaries, the comparison with a reference, and a worked reduction on the
@@ -87,6 +89,19 @@ division into parameter sources and data sources is not part of the graph. An
 experiment names the parameter sources (the sources that training moves), and
 the other sources carry the batch. So the section on the model never speaks of data
 or of parameters, and the same graph serves when the input is what is trained.
+
+Time is an index of the tensors, not a second structure beside the graph.
+The state `S_t = (h_{V,t}, δ_{V,t}, M_t)` holds what the graph holds at step
+`t`: the values of the forward pass, the signals of the backward pass, and a
+memory `M_t` for what an experiment remembers besides the parameters (the
+running averages of an optimizer, the record of the unused examples of an
+epoch). The memory is a tensor or a family of tensors, like everything else.
+There is no abstract state space and there are no noise variables: an
+experiment is an initial law, a batch kernel `Batch_t` (the law of the batch
+given the parameters and the memory) and a step map `Step_t` (the next
+parameters and memory as a function of the state). All the randomness of a
+step enters through the batch. The transition kernel `κ_t` of the states is
+derived from the two.
 
 Nothing is assumed about the data. A step supplies a batch `b` of any form to
 the sources, and the batch objective `F_b(θ)` is the value of the loss node. The
@@ -150,14 +165,19 @@ both pages.
   product space `ℝ^{n_U}`. The sources are `I` and the parameter sources
   `P ⊆ I`, so `θ = h_P` and `b = h_{I∖P}`. The loss is the node `o`.
 - A calligraphic letter is the space of the values of the quantity written
-  with the same letter: `b ∈ ℬ`, `z ∈ 𝒵`, `S_t ∈ 𝒮`, `ε_t ∈ ℰ`. The parameters
+  with the same letter: `b ∈ ℬ`, `z ∈ 𝒵`, `S_t ∈ 𝒮`, `M_t ∈ ℳ`. The parameters
   live in `Θ`.
 - An "objective" is a function of the parameters: the batch objective `F_b`,
   the expected batch objective `H_t` and the training objective `F_Q`. A
   "loss" is the node `o`, or the per-example loss `ℓ`.
-- An experiment has a "step map" for every step, a "parameter map" and a
-  "batch map". The last two have names and no symbols: `θ_t` and `b_t` are
-  their values.
+- A step is the second subscript of a tensor of the graph: `h_{v,t}` and
+  `δ_{v,t}` are the value and the signal at the node `v` at step `t`, so
+  `θ_t = h_{P,t}`, `b_t = h_{I∖P,t}` and `g_t = δ_{P,t}`.
+- An experiment has an "initial law", a "batch kernel" `Batch_t` and a "step
+  map" `Step_t`. A "run" is the sequence of random states they produce, and
+  `κ_t` is its "transition kernel". The law that a kernel assigns to a point
+  is written like the value of a map, `Batch_t(θ, M)`, and "has the law" is
+  written `∼`.
 - The build fails if a formula contains a symbol without an entry, or if a
   symbol or a term is declared and never used. Fix the cause; do not bypass
   the check.
@@ -171,8 +191,9 @@ weight matrices are the letter W, and bias terms are omitted.
 
 Every example has the same shape: its graph (a diagram, then
 `<dl class="spec">` with the data sources, the parameter sources, the operations,
-and the loss with the values it reads), then training, then remarks in the
-terms of the framework.
+and the loss with the values it reads), then training (a `<dl class="spec">`
+with the memory, the initial law, the batch kernel and the step map, then the
+formula of one step), then remarks in the terms of the framework.
 
 Every example draws its graph with `<figure class="dag">`, so that all
 diagrams share one visual language: values flow downwards, parameters enter
