@@ -23,7 +23,7 @@ const pages = [
   {
     key: 'examples', src: 'examples.html', out: 'examples.html', nav: 'Examples', eqPrefix: 'E',
     title: 'Examples',
-    lede: 'Linear regression, a feed-forward network and a decoder-only transformer written as experiments in the framework.',
+    lede: 'Linear regression, a feed-forward network and a decoder-only transformer written as training runs in the framework.',
     cite: 'of the examples',
   },
 ];

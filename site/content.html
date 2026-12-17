@@ -36,8 +36,8 @@
 
 <ol class="core">
 <li>
-<h3><a href="#model">The model is a graph</a></h3>
-<p>A finite directed acyclic graph whose nodes hold tensors (<a data-ref="def-model"></a>). It has exactly one sink, the loss \(\obj\), which holds a number. Values flow forwards along the edges \(\vertex\edge\vertexp\), and signals flow backwards from the loss to every node. Where every map is differentiable and no derivative is replaced, the signals at the sources \(\sources\) are the gradient of the value at the loss (<a data-ref="prop-chain"></a>).</p>
+<h3><a href="#graph">A network and its loss form a computational graph</a></h3>
+<p>A finite directed acyclic graph whose nodes hold tensors (<a data-ref="def-cgraph"></a>). It has exactly one sink, the loss \(\obj\), which holds a number. Values flow forwards along the edges \(\vertex\edge\vertexp\), and signals flow backwards from the loss to every node. Where every map is differentiable and no derivative is replaced, the signals at the sources \(\sources\) are the gradient of the value at the loss (<a data-ref="prop-chain"></a>).</p>
 <div class="eq key">\[
   \begin{gathered}
   \val{\vertex}=\fmap{\vertex}\bigl(\valin{\vertex}\bigr),
@@ -51,13 +51,13 @@
 </li>
 <li>
 <h3><a href="#training">Training is a dynamical system on the graph</a></h3>
-<p>An experiment (<a data-ref="def-experiment"></a>) names the parameter sources \(\psources\). They hold the parameters \(\param\), and the other sources hold the batch \(\batch\). The batch objective \(\Fb{\batch}(\param)\) is the value at the loss, and \(\bout(\param,\batch)\) is the signal at the parameter sources. Every tensor of the graph has a time index \(\step\). The state \(\state{\step}\) holds the value \(\val{\vertex,\step}\) and the signal \(\sig{\vertex,\step}\) at every node, and a memory \(\memt{\step}\) (<a data-ref="def-run"></a>). A batch kernel draws the batch of a step from the parameters and the memory, and a step map sends the state to the next parameters and the next memory. So the states form a Markov chain, with the transition kernels \(\kernel{\step}\) (<a data-ref="def-kernel"></a>). Any sources can be the parameter sources, the batch can have any form, and the kernels and the maps are arbitrary. Where the signal \(\boutt{\step}\) of a step is a gradient, its mean over the batch is the gradient of the expected batch objective \(\Ht{\step}\), under a bound on the batch objective (<a data-ref="prop-descent"></a>).</p>
+<p>A training run (<a data-ref="def-run"></a>) names the parameter sources \(\psources\). They hold the parameters \(\param\), and the other sources hold the batch \(\batch\). The batch loss \(\Fb{\batch}(\param)\) is the value at the loss, and \(\bout(\param,\batch)\) is the signal at the parameter sources. Every tensor of the graph has a time index \(\step\). The state \(\state{\step}\) holds the value \(\val{\vertex,\step}\) and the signal \(\sig{\vertex,\step}\) at every node, and a buffer \(\buft{\step}\) (<a data-ref="def-trajectory"></a>). A sampler draws the batch of a step from the parameters and the buffer, and an update rule sends the state to the next parameters and the next buffer. So the states form a Markov chain, with the transition kernels \(\kernel{\step}\) (<a data-ref="def-kernel"></a>). Any sources can be the parameter sources, the batch can have any form, and the sampler and the update rule are arbitrary. Where the signal \(\boutt{\step}\) of a step is a gradient, its mean over the batch is the gradient of the expected batch loss \(\Ht{\step}\), under a bound on the batch loss (<a data-ref="prop-unbiased"></a>).</p>
 <div class="eq key">\[
   \begin{gathered}
-  \state{\step}=(\val{\nodes,\step},\sig{\nodes,\step},\memt{\step}),\\[0.5em]
-  \batcht{\step}\distas\batchker{\step}(\paramt{\step},\memt{\step}),
+  \state{\step}=(\val{\nodes,\step},\sig{\nodes,\step},\buft{\step}),\\[0.5em]
+  \batcht{\step}\distas\sampler{\step}(\paramt{\step},\buft{\step}),
   \qquad
-  (\paramt{\step+1},\memt{\step+1})=\stepmap{\step}(\state{\step}),
+  (\paramt{\step+1},\buft{\step+1})=\update{\step}(\state{\step}),
   \qquad
   \state{\step+1}\distas\kernel{\step}(\state{\step}),\\[0.5em]
   \Ht{\step}(\param)=\Et\bigl[\Fb{\batcht{\step}}(\param)\bigr],
@@ -65,16 +65,16 @@
   \Et\,\boutt{\step}=\grad\Ht{\step}(\paramt{\step}).
   \end{gathered}
 \]</div>
-<p><strong>Default.</strong> Stochastic gradient descent (<a data-ref="def-default"></a>): there is no memory, the batch consists of \(\bsize\) independent examples of law \(\trainlaw\), the batch objective is the mean of a per-example loss, and \(\paramt{\step+1}=\paramt{\step}-\lr\,\boutt{\step}\). Then \(\Ht{\step}\) is the training objective \(\FQ\).</p>
+<p><strong>Default.</strong> Stochastic gradient descent (<a data-ref="def-sgd"></a>): there is no buffer, the batch consists of \(\bsize\) independent samples from \(\datadist\), the batch loss is the mean of a per-example loss, and \(\paramt{\step+1}=\paramt{\step}-\lr\,\boutt{\step}\). Then \(\Ht{\step}\) is the expected loss \(\FQ\).</p>
 </li>
 </ol>
 
-<p>The <a href="examples.html">examples page</a> writes linear regression, a feed-forward network and a decoder-only transformer as experiments.</p>
+<p>The <a href="examples.html">examples page</a> writes linear regression, a feed-forward network and a decoder-only transformer as training runs.</p>
 </section>
 
 
-<section id="model">
-<h2>The model</h2>
+<section id="graph">
+<h2>The computational graph</h2>
 
 <h3>Graph</h3>
 
@@ -177,9 +177,9 @@
 <p>Equivalently, \(\grad\gmap(\valg)=\Der\gmap(\valg)^{\transp}\,1\).</p>
 </div>
 
-<h3>Model and values</h3>
+<h3>Computational graph and values</h3>
 
-<div class="def" id="def-model" data-title="Model">
+<div class="def" id="def-cgraph" data-title="Computational graph">
 <p>A graph \((\nodes,{\edge})\) with exactly one sink \(\obj\), the <dfn>loss</dfn>, together with</p>
 <ul>
 <li>a shape \(\shapev{\vertex}\) for every node \(\vertex\), where \(\shapev{\obj}=()\);</li>
@@ -205,12 +205,12 @@
 <div class="eq">\[
   \dnode{\vertexp}{\vertex}=
   \begin{cases}
-  \text{the replacement at }\valin{\vertexp} & \text{if the model has one there,}\\[0.4em]
+  \text{the replacement at }\valin{\vertexp} & \text{if there is one,}\\[0.4em]
   \Derp{\vertex}\fmap{\vertexp}\bigl(\valin{\vertexp}\bigr) & \text{otherwise.}
   \end{cases}
 \]</div>
 <p>It is a derivative of the map of \(\vertexp\) alone, whatever other paths lead from \(\vertex\) to \(\vertexp\).</p>
-<p>For the [[rectifier]], the replacement at a point with an entry \(0\) keeps the entries at the positive places and puts \(0\) at the others. A [[stopgrad|stop-gradient]] is the identity map with the replacement \(0\) at every point.</p>
+<p>For the [[relu|ReLU]], the replacement at a point with an entry \(0\) keeps the entries at the positive places and puts \(0\) at the others. A [[stopgrad|stop-gradient]] is the identity map with the replacement \(0\) at every point.</p>
 </div>
 
 <div class="def" id="def-signals" data-title="Signals">
@@ -228,7 +228,7 @@
 <p class="remark">In automatic differentiation, \(\sig{\vertex}\) is the adjoint of \(\val{\vertex}\), and a term of the sum is a vector-Jacobian product.</p>
 
 <div class="stmt" data-kind="Proposition" id="prop-chain" data-title="Backpropagation">
-<p>Fix \(\val{\sources}\in\tens{\shapev{\sources}}\). Let every map \(\fmap{\vertex}\) be differentiable at the values \(\valin{\vertex}\) that it reads, and let the model have no replacement there. Then the signals at the sources are the gradient of the value at the loss:</p>
+<p>Fix \(\val{\sources}\in\tens{\shapev{\sources}}\). Let every map \(\fmap{\vertex}\) be differentiable at the values \(\valin{\vertex}\) that it reads, and let the computational graph have no replacement there. Then the signals at the sources are the gradient of the value at the loss:</p>
 <div class="eq key">\[
   \sig{\sources}=\grad\val{\obj}(\val{\sources}).
 \]</div>
@@ -261,7 +261,7 @@
 <h3>Parameters and batch</h3>
 
 <div class="def" id="def-psources" data-title="Parameter sources">
-<p>A chosen set of sources of a model:</p>
+<p>A chosen set of sources of a computational graph:</p>
 <div class="eq">\[
   \psources\subseteq\sources.
 \]</div>
@@ -282,7 +282,7 @@
 \]</div>
 </div>
 
-<div class="def" id="def-objective" data-title="Batch objective">
+<div class="def" id="def-batchloss" data-title="Batch loss">
 <p>The value at the loss, as a function of the parameters:</p>
 <div class="eq">\[
   \Fb{\batch}\colon\Pspace\maps\reals,
@@ -318,47 +318,47 @@
   \Fb{\batch}(\param)=\frac{1}{\bsize}\sum_{\exm\in\batch}\loss(\param;\exm)
   \qquad\text{for all }\param\in\Pspace,\ \batch\in\Bspace,
 \]</div>
-<p>where the sum runs over the \(\bsize\) examples of the list \(\batch\). A model has at most one, because \(\loss(\param;\exm)=\Fb{(\exm,\ldots,\exm)}(\param)\).</p>
+<p>where the sum runs over the \(\bsize\) examples of the list \(\batch\). A computational graph has at most one, because \(\loss(\param;\exm)=\Fb{(\exm,\ldots,\exm)}(\param)\).</p>
 </div>
-<p class="remark">A model with the batch space \(\Zspace\) and the batch objective \(\loss(\param;\exm)\) yields, for every \(\bsize\), a model with the per-example loss \(\loss\): take \(\bsize\) copies that share the parameter sources, and a new loss that reads the \(\bsize\) former losses and holds their mean.</p>
+<p class="remark">A computational graph with the batch space \(\Zspace\) and the batch loss \(\loss(\param;\exm)\) yields, for every \(\bsize\), one with the per-example loss \(\loss\): take \(\bsize\) copies that share the parameter sources, and a new loss that reads the \(\bsize\) former losses and holds their mean.</p>
 
-<h3>Experiment</h3>
+<h3>Training run</h3>
 
 <div class="def" id="def-standing" data-title="Standing assumptions">
-<p>From here on, random elements take values in [[borel|standard Borel spaces]], and all maps are measurable.</p>
+<p>From here on, random variables take values in [[borel|standard Borel spaces]], and all maps are measurable.</p>
 </div>
 
-<div class="def" id="def-memory" data-title="Memory">
-<p>A tensor or a family of tensors \(\mem\), of a fixed shape or family of shapes \(\shape\). The <dfn>memory space</dfn> is</p>
+<div class="def" id="def-buffer" data-title="Buffer">
+<p>A tensor or a family of tensors \(\buf\), of a fixed shape or family of shapes \(\shape\). The <dfn>buffer space</dfn> is</p>
 <div class="eq">\[
-  \Mspace=\tens{\shape}.
+  \Bufspace=\tens{\shape}.
 \]</div>
 </div>
 
 <div class="def" id="def-state" data-title="State">
-<p>For a model and a memory space \(\Mspace\), at values \(\val{\sources}\in\tens{\shapev{\sources}}\) of the sources and a memory \(\mem\in\Mspace\): the values (<a data-ref="def-values"></a>) and the signals (<a data-ref="def-signals"></a>) at all nodes, and the memory,</p>
+<p>For a computational graph and a buffer space \(\Bufspace\), at values \(\val{\sources}\in\tens{\shapev{\sources}}\) of the sources and a buffer \(\buf\in\Bufspace\): the values (<a data-ref="def-values"></a>) and the signals (<a data-ref="def-signals"></a>) at all nodes, and the buffer,</p>
 <div class="eq">\[
-  \stateg=(\val{\nodes},\sig{\nodes},\mem)\in\Sspace=\tens{\shapev{\nodes}}\times\tens{\shapev{\nodes}}\times\Mspace.
+  \stateg=(\val{\nodes},\sig{\nodes},\buf)\in\Sspace=\tens{\shapev{\nodes}}\times\tens{\shapev{\nodes}}\times\Bufspace.
 \]</div>
 <p>\(\Sspace\) is the <dfn>state space</dfn>.</p>
 </div>
 
-<div class="def" id="def-experiment" data-title="Experiment">
-<p>A model with parameter sources \(\psources\) and a memory space \(\Mspace\), together with</p>
+<div class="def" id="def-run" data-title="Training run">
+<p>A computational graph with parameter sources \(\psources\) and a buffer space \(\Bufspace\), together with</p>
 <ul>
-<li>a probability law on \(\Pspace\times\Mspace\), the <dfn>initial law</dfn>;</li>
-<li>a <dfn>batch kernel</dfn> for every \(\step=0,1,\ldots\): a [[markovkernel|Markov kernel]] \(\batchker{\step}\) from \(\Pspace\times\Mspace\) to \(\Bspace\);</li>
-<li>a <dfn>step map</dfn> \(\stepmap{\step}\colon\Sspace\maps\Pspace\times\Mspace\) for every \(\step=0,1,\ldots\)</li>
+<li>a probability distribution on \(\Pspace\times\Bufspace\), the <dfn>initial distribution</dfn>;</li>
+<li>a <dfn>sampler</dfn> for every \(\step=0,1,\ldots\): a [[markovkernel|Markov kernel]] \(\sampler{\step}\) from \(\Pspace\times\Bufspace\) to \(\Bspace\);</li>
+<li>an <dfn>update rule</dfn> \(\update{\step}\colon\Sspace\maps\Pspace\times\Bufspace\) for every \(\step=0,1,\ldots\)</li>
 </ul>
 </div>
 
-<div class="def" id="def-run" data-title="Run">
-<p>For an experiment: random elements \(\paramt{\step}\in\Pspace\), \(\memt{\step}\in\Mspace\), \(\batcht{\step}\in\Bspace\) and \(\state{\step}\in\Sspace\), for \(\step=0,1,\ldots\), such that</p>
+<div class="def" id="def-trajectory" data-title="Trajectory">
+<p>For a training run: random variables \(\paramt{\step}\in\Pspace\), \(\buft{\step}\in\Bufspace\), \(\batcht{\step}\in\Bspace\) and \(\state{\step}\in\Sspace\), for \(\step=0,1,\ldots\), such that</p>
 <ul>
-<li>\((\paramt{0},\memt{0})\) has the initial law;</li>
-<li>\(\batcht{\step}\distas\batchker{\step}(\paramt{\step},\memt{\step})\), given \(\paramt{0}\), \(\memt{0}\) and the earlier batches \(\batcht{0},\ldots,\batcht{\step-1}\);</li>
-<li>\(\state{\step}=(\val{\nodes,\step},\sig{\nodes,\step},\memt{\step})\) is the state at \(\val{\sources}=(\paramt{\step},\batcht{\step})\) and \(\memt{\step}\);</li>
-<li>\((\paramt{\step+1},\memt{\step+1})=\stepmap{\step}(\state{\step})\).</li>
+<li>\((\paramt{0},\buft{0})\) has the initial distribution;</li>
+<li>\(\batcht{\step}\distas\sampler{\step}(\paramt{\step},\buft{\step})\), given \(\paramt{0}\), \(\buft{0}\) and the earlier batches \(\batcht{0},\ldots,\batcht{\step-1}\);</li>
+<li>\(\state{\step}=(\val{\nodes,\step},\sig{\nodes,\step},\buft{\step})\) is the state at \(\val{\sources}=(\paramt{\step},\batcht{\step})\) and \(\buft{\step}\);</li>
+<li>\((\paramt{\step+1},\buft{\step+1})=\update{\step}(\state{\step})\).</li>
 </ul>
 <p>So \(\val{\vertex,\step}\) and \(\sig{\vertex,\step}\) are the value and the signal at the node \(\vertex\) at step \(\step\), with \(\paramt{\step}=\val{\psources,\step}\) and \(\batcht{\step}=\val{\sources\setminus\psources,\step}\).</p>
 </div>
@@ -368,64 +368,64 @@
   \boutt{\step}=\sig{\psources,\step}=\bout(\paramt{\step},\batcht{\step}).
 \]</div>
 </div>
-<p class="remark">At every node \(\vertex\), a run holds two tensors of shape \(\shapev{\vertex}\) for every step: the value \(\val{\vertex,\step}\) and the signal \(\sig{\vertex,\step}\). Together they are one array with two more indices than \(\shapev{\vertex}\): the step \(\step\), and an index that says whether an entry belongs to the value or to the signal.</p>
-<p class="remark">The step map may read every tensor of the state, and it need not use the signals. The memory holds what an experiment remembers besides the parameters, such as a running mean of the signals, or a record of the examples not yet used in a pass over a training set.</p>
+<p class="remark">At every node \(\vertex\), a trajectory holds two tensors of shape \(\shapev{\vertex}\) for every step: the value \(\val{\vertex,\step}\) and the signal \(\sig{\vertex,\step}\). Together they are one array with two more indices than \(\shapev{\vertex}\): the step \(\step\), and an index that says whether an entry belongs to the value or to the signal.</p>
+<p class="remark">The update rule may read every tensor of the state, and it need not use the signals. The buffer holds what a training run remembers besides the parameters, such as a running mean of the signals, or a record of the examples not yet used in a pass over a training set.</p>
 <p class="remark">A tensor that no step changes, such as a constant, can be made part of a map \(\fmap{\vertex}\). Noise that a step draws, as in dropout, is part of the batch.</p>
 
 <div class="def" id="def-kernel" data-title="Transition kernel">
-<p>For every \(\step\), the Markov kernel \(\kernel{\step}\) from \(\Sspace\) to \(\Sspace\) of one step: \(\kernel{\step}(\stateg)\) is the law of the state at \(\val{\sources}=(\param,\batch)\) and \(\mem\), where</p>
+<p>For every \(\step\), the Markov kernel \(\kernel{\step}\) from \(\Sspace\) to \(\Sspace\) of one step: \(\kernel{\step}(\stateg)\) is the distribution of the state at \(\val{\sources}=(\param,\batch)\) and \(\buf\), where</p>
 <div class="eq">\[
-  (\param,\mem)=\stepmap{\step}(\stateg),
+  (\param,\buf)=\update{\step}(\stateg),
   \qquad
-  \batch\distas\batchker{\step+1}(\param,\mem).
+  \batch\distas\sampler{\step+1}(\param,\buf).
 \]</div>
 </div>
-<p class="remark">In a run, given \(\state{0},\ldots,\state{\step}\), the state \(\state{\step+1}\) has the law \(\kernel{\step}(\state{\step})\). So the states \(\state{0},\state{1},\ldots\) form a [[markovchain|Markov chain]].</p>
+<p class="remark">In a trajectory, given \(\state{0},\ldots,\state{\step}\), the state \(\state{\step+1}\) has the distribution \(\kernel{\step}(\state{\step})\). So the states \(\state{0},\state{1},\ldots\) form a [[markovchain|Markov chain]].</p>
 
 <div class="def" id="def-condexp" data-title="Expectation over the batch">
-<p>For a function of \((\paramt{\step},\memt{\step},\batcht{\step})\), its integral over \(\batcht{\step}\) with respect to the law \(\batchker{\step}(\paramt{\step},\memt{\step})\), at the fixed value of \((\paramt{\step},\memt{\step})\):</p>
+<p>For a function of \((\paramt{\step},\buft{\step},\batcht{\step})\), its integral over \(\batcht{\step}\) with respect to the distribution \(\sampler{\step}(\paramt{\step},\buft{\step})\), at the fixed value of \((\paramt{\step},\buft{\step})\):</p>
 <div class="eq">\[
-  \Et[\,\cdot\,]=\E[\,\cdot\given\paramt{\step},\memt{\step}].
+  \Et[\,\cdot\,]=\E[\,\cdot\given\paramt{\step},\buft{\step}].
 \]</div>
-<p>The integral is a version of the conditional expectation. It is defined at every value of \((\paramt{\step},\memt{\step})\) at which it exists. The state \(\state{\step}\) and the pair \((\paramt{\step+1},\memt{\step+1})\) are such functions.</p>
+<p>The integral is a version of the conditional expectation. It is defined at every value of \((\paramt{\step},\buft{\step})\) at which it exists. The state \(\state{\step}\) and the pair \((\paramt{\step+1},\buft{\step+1})\) are such functions.</p>
 </div>
 
-<div class="def" id="def-expected" data-title="Expected batch objective">
-<p>The batch objective, averaged over the batch of step \(\step\):</p>
+<div class="def" id="def-expectedbatch" data-title="Expected batch loss">
+<p>The batch loss, averaged over the batch of step \(\step\):</p>
 <div class="eq">\[
   \Ht{\step}(\param)=\Et\bigl[\Fb{\batcht{\step}}(\param)\bigr],
   \qquad \param\in\Pspace.
 \]</div>
-<p>It is a function \(\Pspace\maps\reals\) that depends on \((\paramt{\step},\memt{\step})\). The integral is assumed to be finite for every \(\param\) at every value of \((\paramt{\step},\memt{\step})\).</p>
+<p>It is a function \(\Pspace\maps\reals\) that depends on \((\paramt{\step},\buft{\step})\). The integral is assumed to be finite for every \(\param\) at every value of \((\paramt{\step},\buft{\step})\).</p>
 </div>
 
 <h3>Stochastic gradient descent</h3>
 
-<div class="def" id="def-trainlaw" data-title="Training law">
-<p>A probability law \(\trainlaw\) on \(\Zspace\), such as the empirical law of a finite training set.</p>
+<div class="def" id="def-datadist" data-title="Data distribution">
+<p>A probability distribution \(\datadist\) on \(\Zspace\), such as the empirical distribution of a finite training set.</p>
 </div>
 
-<div class="def" id="def-trainobj" data-title="Training objective">
-<p>For a model with a per-example loss \(\loss\):</p>
+<div class="def" id="def-expectedloss" data-title="Expected loss">
+<p>For a computational graph with a per-example loss \(\loss\):</p>
 <div class="eq">\[
-  \FQ(\param)=\E_{\exm\distas\trainlaw}\,\loss(\param;\exm),
+  \FQ(\param)=\E_{\exm\distas\datadist}\,\loss(\param;\exm),
   \qquad \param\in\Pspace.
 \]</div>
 <p>The expectation is assumed to be finite for every \(\param\).</p>
 </div>
 
-<div class="def" id="def-default" data-title="Default experiment">
-<p>Stochastic gradient descent in its plainest form. An experiment whose model has a per-example loss, with a training law \(\trainlaw\) and a <dfn>step size</dfn> \(\lr&gt;0\), in which</p>
+<div class="def" id="def-sgd" data-title="Stochastic gradient descent">
+<p>A training run whose computational graph has a per-example loss, with a data distribution \(\datadist\) and a <dfn>learning rate</dfn> \(\lr&gt;0\), in which</p>
 <ul>
-<li>there is no memory: \(\Mspace\) has a single element, the empty family;</li>
-<li>\(\batchker{\step}(\param,\mem)\) is, for every \(\step\), \(\param\) and \(\mem\), the law of a list of \(\bsize\) independent examples of law \(\trainlaw\);</li>
-<li>\(\stepmap{\step}(\val{\nodes},\sig{\nodes},\mem)=(\val{\psources}-\lr\,\sig{\psources},\,\mem)\), so that \(\paramt{\step+1}=\paramt{\step}-\lr\,\boutt{\step}\).</li>
+<li>there is no buffer: \(\Bufspace\) has a single element, the empty family;</li>
+<li>\(\sampler{\step}(\param,\buf)\) is, for every \(\step\), \(\param\) and \(\buf\), the distribution of a list of \(\bsize\) independent samples from \(\datadist\);</li>
+<li>\(\update{\step}(\val{\nodes},\sig{\nodes},\buf)=(\val{\psources}-\lr\,\sig{\psources},\,\buf)\), so that \(\paramt{\step+1}=\paramt{\step}-\lr\,\boutt{\step}\).</li>
 </ul>
-<p>Where \(\boutt{\step}\) is a gradient (<a data-ref="def-signal"></a>), the step is a gradient step on \(\Fb{\batcht{\step}}\). The initial law is arbitrary.</p>
+<p>Where \(\boutt{\step}\) is a gradient (<a data-ref="def-signal"></a>), the step is a gradient step on \(\Fb{\batcht{\step}}\). The initial distribution is arbitrary.</p>
 </div>
 
-<div class="stmt" data-kind="Proposition" id="prop-descent" data-title="The expected signal">
-<p>Fix a step \(\step\) and a value of \((\paramt{\step},\memt{\step})\).</p>
+<div class="stmt" data-kind="Proposition" id="prop-unbiased" data-title="Unbiasedness of the stochastic gradient">
+<p>Fix a step \(\step\) and a value of \((\paramt{\step},\buft{\step})\).</p>
 <ol type="i">
 <li>For almost every value of \(\batcht{\step}\), let the hypothesis of <a data-ref="prop-chain"></a> hold at \(\val{\sources}=(\paramt{\step},\batcht{\step})\). For some neighbourhood of \(\paramt{\step}\), let
 <div class="eq">\[
@@ -435,20 +435,20 @@ with the supremum over the \(\param\ne\paramt{\step}\) of the neighbourhood. The
 <div class="eq">\[
   \Et\,\boutt{\step}=\grad\Ht{\step}(\paramt{\step}).
 \]</div></li>
-<li>Let the model have a per-example loss, and let each of the \(\bsize\) examples of \(\batcht{\step}\) have the law \(\trainlaw\). Then \(\Ht{\step}=\FQ\).</li>
-<li>In the default experiment, under the hypotheses of (i),
+<li>Let the computational graph have a per-example loss, and let each of the \(\bsize\) examples of \(\batcht{\step}\) have the distribution \(\datadist\). Then \(\Ht{\step}=\FQ\).</li>
+<li>In stochastic gradient descent, under the hypotheses of (i),
 <div class="eq">\[
   \Et\,\paramt{\step+1}=\paramt{\step}-\lr\,\grad\FQ(\paramt{\step}).
 \]</div></li>
 </ol>
 </div>
 <details class="proof"><summary>Proof</summary>
-<p>(i) With \((\paramt{\step},\memt{\step})\) fixed, the function \(\Ht{\step}\) is fixed, and \(\batcht{\step}\) has the law \(\batchker{\step}(\paramt{\step},\memt{\step})\). For almost every value of \(\batcht{\step}\), the batch objective \(\Fb{\batcht{\step}}\) is differentiable at \(\paramt{\step}\) with the gradient \(\boutt{\step}\) (<a data-ref="def-signal"></a>). So the error of its first-order approximation at \(\paramt{\step}\), divided by the distance from \(\paramt{\step}\), tends to zero with the distance. On the neighbourhood this quotient is at most twice the supremum in the hypothesis, which also bounds \(\norm{\boutt{\step}}\). By dominated convergence the expectation \(\Et\) of the quotient tends to zero. It bounds the same quotient for \(\Ht{\step}\) with \(\Et\,\boutt{\step}\) in the place of the gradient. So \(\Ht{\step}\) is differentiable at \(\paramt{\step}\), and \(\grad\Ht{\step}(\paramt{\step})=\Et\,\boutt{\step}\).</p>
+<p>(i) With \((\paramt{\step},\buft{\step})\) fixed, the function \(\Ht{\step}\) is fixed, and \(\batcht{\step}\) has the distribution \(\sampler{\step}(\paramt{\step},\buft{\step})\). For almost every value of \(\batcht{\step}\), the batch loss \(\Fb{\batcht{\step}}\) is differentiable at \(\paramt{\step}\) with the gradient \(\boutt{\step}\) (<a data-ref="def-signal"></a>). So the error of its first-order approximation at \(\paramt{\step}\), divided by the distance from \(\paramt{\step}\), tends to zero with the distance. On the neighbourhood this quotient is at most twice the supremum in the hypothesis, which also bounds \(\norm{\boutt{\step}}\). By dominated convergence the expectation \(\Et\) of the quotient tends to zero. It bounds the same quotient for \(\Ht{\step}\) with \(\Et\,\boutt{\step}\) in the place of the gradient. So \(\Ht{\step}\) is differentiable at \(\paramt{\step}\), and \(\grad\Ht{\step}(\paramt{\step})=\Et\,\boutt{\step}\).</p>
 <p>(ii) \(\Ht{\step}(\param)\) is the expectation \(\Et\) of the mean in <a data-ref="def-perexample"></a>, in which the loss of each example has the expectation \(\FQ(\param)\).</p>
-<p>(iii) In the default experiment \(\Et\,\paramt{\step+1}=\paramt{\step}-\lr\,\Et\,\boutt{\step}\), and the examples of \(\batcht{\step}\) have the law \(\trainlaw\). So (i) and (ii) give \(\Et\,\boutt{\step}=\grad\Ht{\step}(\paramt{\step})=\grad\FQ(\paramt{\step})\).</p>
+<p>(iii) In stochastic gradient descent \(\Et\,\paramt{\step+1}=\paramt{\step}-\lr\,\Et\,\boutt{\step}\), and the examples of \(\batcht{\step}\) have the distribution \(\datadist\). So (i) and (ii) give \(\Et\,\boutt{\step}=\grad\Ht{\step}(\paramt{\step})=\grad\FQ(\paramt{\step})\).</p>
 </details>
-<p class="remark">The first hypothesis of (i) asks for differentiability only at \(\paramt{\step}\) and only for almost every batch. For a network with rectifiers it holds where almost no batch puts a zero into a rectifier. The bound is a separate condition.</p>
-<p class="remark">Where the law of the examples of \(\batcht{\step}\) depends on the memory, as in passes over a reshuffled training set, \(\Ht{\step}\) and \(\FQ\) differ in general.</p>
+<p class="remark">The first hypothesis of (i) asks for differentiability only at \(\paramt{\step}\) and only for almost every batch. For a network with ReLUs it holds where almost no batch puts a zero into a ReLU. The bound is a separate condition.</p>
+<p class="remark">Where the distribution of the examples of \(\batcht{\step}\) depends on the buffer, as in passes over a reshuffled training set, \(\Ht{\step}\) and \(\FQ\) differ in general.</p>
 </section>
 
 <!--NOTATION-->

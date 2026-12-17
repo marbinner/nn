@@ -3,8 +3,9 @@
 A formal framework for proving and analysing things about neural networks and
 their training. It is a website with two pages:
 
-- [The framework](https://marbinner.github.io/nn/): the model as a graph,
-  and training as a dynamical system on the tensors of the graph.
+- [The framework](https://marbinner.github.io/nn/): a network and its loss as
+  a computational graph, and training as a dynamical system on the tensors
+  of the graph.
 - [The examples](https://marbinner.github.io/nn/examples.html): linear
   regression, a feed-forward network and a decoder-only transformer.
 
