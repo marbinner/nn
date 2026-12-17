@@ -2,17 +2,28 @@
 
 ## 0. Notation
 
-- $\mathbb{N}$: the natural numbers $0, 1, 2, \dots$
+Assumed known: sets, maps, the real numbers $\mathbb{R}$, vector spaces over $\mathbb{R}$, norms, linear maps, continuity and limits.
+
+- $a := b$: $a$ is defined as $b$.
+- $P :\Leftrightarrow Q$: the statement $P$ is defined to hold exactly when the statement $Q$ holds. A statement is something that is true or false.
+- $a \in S$: $a$ is an element of the set $S$.
+- $(a, b)$: the pair with first part $a$ and second part $b$.
+- $S \times T$: the set of pairs $(a, b)$ with $a \in S$ and $b \in T$.
+- $S \to T$: the set of maps from the set $S$ to the set $T$.
+- $f \colon S \to T$: $f \in (S \to T)$.
+- $f(a)$: the value of the map $f \colon S \to T$ at $a \in S$.
+- $\mathbb{N}$: the set of natural numbers $0, 1, 2, \dots$
 - $X$, $Y$: normed vector spaces over $\mathbb{R}$.
-- $X \to Y$: the maps from $X$ to $Y$.
-- $L(X, Y)$: the continuous linear maps from $X$ to $Y$, a normed vector space with the operator norm.
+- $\lVert x \rVert$: the norm of $x \in X$.
+- $L(X, Y)$: the set of continuous linear maps from $X$ to $Y$. It is a normed vector space over $\mathbb{R}$, with the norm $\lVert T \rVert := \sup \lbrace \lVert T u \rVert : u \in X, \lVert u \rVert \le 1 \rbrace$.
+- $T u$: the value of $T \in L(X, Y)$ at $u \in X$.
 - $Df(x) = T$, for $f \colon X \to Y$, $x \in X$ and $T \in L(X, Y)$:
 
   $$\lim_{u \to 0} \frac{\lVert f(x + u) - f(x) - T u \rVert}{\lVert u \rVert} = 0.$$
 
 ## 1. Operations
 
-**1.1 Operation of order $k$.** $\mathrm{Op}_k(X, Y)$, for $k \in \mathbb{N}$.
+**1.1 Operation of order $k$.** $\mathrm{Op}_k(X, Y)$, a set, for $k \in \mathbb{N}$.
 
 - $\mathrm{Op}_0(X, Y) := (X \to Y)$
 - $\mathrm{Op}_{k+1}(X, Y) := (X \to Y) \times \mathrm{Op}_k(X, L(X, Y))$
@@ -28,5 +39,5 @@
 
 **1.4 Exact.** $\mathrm{Exact}(\mathit{op}, x)$, a statement, for $\mathit{op} \in \mathrm{Op}_k(X, Y)$ and $x \in X$.
 
-- $\mathrm{Exact}(f, x) :\Leftrightarrow \text{true}$, for $f \in \mathrm{Op}_0(X, Y)$
+- $\mathrm{Exact}(f, x)$ is true, for $f \in \mathrm{Op}_0(X, Y)$
 - $\mathrm{Exact}((f, A), x) :\Leftrightarrow Df(x) = \mathrm{map}(A)(x) \text{ and } \mathrm{Exact}(A, x)$, for $(f, A) \in \mathrm{Op}_{k+1}(X, Y)$
